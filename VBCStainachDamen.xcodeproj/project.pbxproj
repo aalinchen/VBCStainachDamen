@@ -193,7 +193,10 @@ isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
 			}; name = Release;
 		};
 		000000000000000000000021 = {
-isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+isa = XCBuildConfiguration; buildSettings = {
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				CODE_SIGN_ENTITLEMENTS = VBCStainachDamen/VBCStainachDamen.entitlements;
@@ -209,7 +212,10 @@ isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
 			}; name = Debug;
 		};
 		000000000000000000000022 = {
-isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+isa = XCBuildConfiguration; buildSettings = {
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				CODE_SIGN_ENTITLEMENTS = VBCStainachDamen/VBCStainachDamen.entitlements;
@@ -225,7 +231,10 @@ isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
 			}; name = Release;
 		};
 		000000000000000000000023 = {
-isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+isa = XCBuildConfiguration; buildSettings = {
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				APPLICATION_EXTENSION_API_ONLY = YES;
@@ -243,7 +252,10 @@ isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
 			}; name = Debug;
 		};
 		000000000000000000000024 = {
-isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+isa = XCBuildConfiguration; buildSettings = {
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				APPLICATION_EXTENSION_API_ONLY = YES;
