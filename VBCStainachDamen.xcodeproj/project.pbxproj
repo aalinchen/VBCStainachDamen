@@ -1,0 +1,274 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		000000000000000000000001 = {
+isa = PBXBuildFile; fileRef = 000000000000000000000008;
+		};
+		000000000000000000000002 = {
+isa = PBXBuildFile; fileRef = 000000000000000000000009;
+		};
+		000000000000000000000003 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000000A;
+		};
+		000000000000000000000004 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000000B;
+		};
+		000000000000000000000005 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000000C;
+		};
+		000000000000000000000006 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000000A;
+		};
+		000000000000000000000007 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000000B;
+		};
+		000000000000000000000028 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000000E; settings = { ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); };
+		};
+		000000000000000000000029 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000002B;
+		};
+		00000000000000000000002A = {
+isa = PBXBuildFile; fileRef = 00000000000000000000002C;
+		};
+		000000000000000000000008 = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VBCStainachDamenApp.swift; sourceTree = "<group>";
+		};
+		000000000000000000000009 = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>";
+		};
+		00000000000000000000000A = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedModels.swift; sourceTree = "<group>";
+		};
+		00000000000000000000000B = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchActivityAttributes.swift; sourceTree = "<group>";
+		};
+		00000000000000000000000C = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VBCStainachWidget.swift; sourceTree = "<group>";
+		};
+		00000000000000000000000D = {
+isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VBCStainachDamen.app; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		00000000000000000000000E = {
+isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VBCStainachWidget.appex; sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		00000000000000000000002B = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTickerProbeClient.swift; sourceTree = "<group>";
+		};
+		00000000000000000000002C = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityManager.swift; sourceTree = "<group>";
+		};
+		000000000000000000000010 = {
+isa = PBXGroup; children = (
+			000000000000000000000008,
+			000000000000000000000009,
+			00000000000000000000000A,
+			00000000000000000000000B,
+			00000000000000000000002B,
+			00000000000000000000002C,
+		); path = VBCStainachDamen; sourceTree = "<group>";
+		};
+		000000000000000000000011 = {
+isa = PBXGroup; children = (
+			00000000000000000000000C,
+		); path = VBCStainachWidget; sourceTree = "<group>";
+		};
+		000000000000000000000012 = {
+isa = PBXGroup; children = (
+			00000000000000000000000D,
+			00000000000000000000000E,
+		); name = Products; sourceTree = "<group>";
+		};
+		00000000000000000000000F = {
+isa = PBXGroup; children = (
+			000000000000000000000010,
+			000000000000000000000011,
+			000000000000000000000012,
+		); sourceTree = "<group>";
+		};
+		000000000000000000000013 = {
+isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+			000000000000000000000001,
+			000000000000000000000002,
+			000000000000000000000003,
+			000000000000000000000004,
+			000000000000000000000029,
+			00000000000000000000002A,
+		); runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000014 = {
+isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+			000000000000000000000005,
+			000000000000000000000006,
+			000000000000000000000007,
+		); runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000015 = {
+isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000016 = {
+isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000017 = {
+isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000018 = {
+isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000019 = {
+isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (000000000000000000000028,); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000001A = {
+isa = PBXContainerItemProxy; containerPortal = 00000000000000000000001E; proxyType = 1; remoteGlobalIDString = 00000000000000000000001D; remoteInfo = VBCStainachWidget;
+		};
+		00000000000000000000001B = {
+isa = PBXTargetDependency; target = 00000000000000000000001D; targetProxy = 00000000000000000000001A;
+		};
+		00000000000000000000001C = {
+isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000026;
+			buildPhases = (
+			000000000000000000000013,
+			000000000000000000000015,
+			000000000000000000000017,
+			000000000000000000000019,
+		);
+			buildRules = ();
+			dependencies = (00000000000000000000001B,);
+			name = VBCStainachDamen;
+			productName = VBCStainachDamen;
+			productReference = 00000000000000000000000D;
+			productType = "com.apple.product-type.application";
+		};
+		00000000000000000000001D = {
+isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000027;
+			buildPhases = (
+			000000000000000000000014,
+			000000000000000000000016,
+			000000000000000000000018,
+		);
+			buildRules = ();
+			dependencies = ();
+			name = VBCStainachWidget;
+			productName = VBCStainachWidget;
+			productReference = 00000000000000000000000E;
+			productType = "com.apple.product-type.app-extension";
+		};
+		00000000000000000000001E = {
+isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 1600; };
+			buildConfigurationList = 000000000000000000000025;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base, );
+			mainGroup = 00000000000000000000000F;
+			productRefGroup = 000000000000000000000012;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (00000000000000000000001C, 00000000000000000000001D,);
+		};
+		00000000000000000000001F = {
+isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_VERSION = 5.0;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			}; name = Debug;
+		};
+		000000000000000000000020 = {
+isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SWIFT_VERSION = 5.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			}; name = Release;
+		};
+		000000000000000000000021 = {
+isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_ENTITLEMENTS = VBCStainachDamen/VBCStainachDamen.entitlements;
+								GENERATE_INFOPLIST_FILE = YES;
+								INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+								IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+								PRODUCT_BUNDLE_IDENTIFIER = com.example.VBCStainachDamen;
+								PRODUCT_NAME = "$(TARGET_NAME)";
+								SWIFT_VERSION = 5.0;
+								TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			}; name = Debug;
+		};
+		000000000000000000000022 = {
+isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				CODE_SIGN_ENTITLEMENTS = VBCStainachDamen/VBCStainachDamen.entitlements;
+								GENERATE_INFOPLIST_FILE = YES;
+								INFOPLIST_KEY_NSSupportsLiveActivities = YES;
+								IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+								PRODUCT_BUNDLE_IDENTIFIER = com.example.VBCStainachDamen;
+								PRODUCT_NAME = "$(TARGET_NAME)";
+								SWIFT_VERSION = 5.0;
+								TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			}; name = Release;
+		};
+		000000000000000000000023 = {
+isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+								CODE_SIGN_ENTITLEMENTS = VBCStainachWidget/VBCStainachWidget.entitlements;
+								GENERATE_INFOPLIST_FILE = YES;
+								INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = com.apple.widgetkit-extension;
+								IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+								PRODUCT_BUNDLE_IDENTIFIER = com.example.VBCStainachDamen.widget;
+								PRODUCT_NAME = "$(TARGET_NAME)";
+								SKIP_INSTALL = YES;
+								SWIFT_VERSION = 5.0;
+								TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			}; name = Debug;
+		};
+		000000000000000000000024 = {
+isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+								CODE_SIGN_ENTITLEMENTS = VBCStainachWidget/VBCStainachWidget.entitlements;
+								GENERATE_INFOPLIST_FILE = YES;
+								INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier = com.apple.widgetkit-extension;
+								IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+								PRODUCT_BUNDLE_IDENTIFIER = com.example.VBCStainachDamen.widget;
+								PRODUCT_NAME = "$(TARGET_NAME)";
+								SKIP_INSTALL = YES;
+								SWIFT_VERSION = 5.0;
+								TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			}; name = Release;
+		};
+		000000000000000000000025 = {
+isa = XCConfigurationList; buildConfigurations = (00000000000000000000001F, 000000000000000000000020,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;
+		};
+		000000000000000000000026 = {
+isa = XCConfigurationList; buildConfigurations = (000000000000000000000021, 000000000000000000000022,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;
+		};
+		000000000000000000000027 = {
+isa = XCConfigurationList; buildConfigurations = (000000000000000000000023, 000000000000000000000024,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 00000000000000000000001E;
+}

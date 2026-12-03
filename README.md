@@ -1,0 +1,70 @@
+# VBC Stainach Damen — iOS app and widgets
+
+A native SwiftUI + WidgetKit + ActivityKit starter project for VBC Stainach Damen.
+
+## Included in this version
+
+- Pink/lavender SwiftUI match overview.
+- Next-match card with opponent, date, time, venue and countdown.
+- Manual fixture and score editor for testing.
+- Home Screen widgets: small, medium and large.
+- Lock Screen widgets: circular, rectangular and inline.
+- Live Activity and Dynamic Island scoreboard layouts.
+- Shared App Group storage so the app and widget use the same match.
+- A diagnostic request button for the documented VolleyNet live-ticker route. It shows the HTTP status and a short raw response preview; it does not pretend to understand an unverified response schema.
+- Existing Live Activities are updated when the app saves a live score, rather than always creating duplicate activities.
+
+## Fixture used as initial sample data
+
+The project starts with the fixture that was present in the ÖVV team schedule when the first starter was prepared:
+
+- Saturday, 9 January 2027, 15:00
+- UVC Graz 5 vs. VBC Stainach
+- StVV · 2. Gebietsliga Damen
+
+Official team schedule: https://volleynet.at/teams/72616/upcoming?seasonId=10
+
+**Please verify this fixture in VolleyAustria / ÖVV before relying on it.** The app labels it as a provisional schedule entry. You can edit the opponent, date, venue, competition and match ID in the app.
+
+## Important live-data status
+
+This version is a UI and integration foundation, not a fully automatic live-score app yet.
+
+- The app does not currently scrape the VolleyAustria app.
+- The API diagnostic calls `https://api.volleynet.cc/web/matches/{match_id}/live-ticker` and displays the response. The actual live response format and availability for VBC Stainach's regional matches still need to be verified during a live match.
+- A match number shown in the app (for example, `29`) is not necessarily the API's match ID. Use the match URL/share link or the actual ID from the ÖVV page, if available.
+- The Live Activity currently updates locally when a score is saved in the app. It is not receiving automatic ÖVV updates yet.
+- WidgetKit schedules periodic refreshes and iOS may defer them. A Home Screen or Lock Screen widget is not suitable for second-by-second volleyball scoring. For timely automatic scores, the likely next step is a small server that reads a supported ÖVV live feed and sends ActivityKit push updates through APNs.
+- No passwords or club login details are needed for the diagnostic test. Do not put credentials into the Match-ID field.
+
+Apple's WidgetKit documentation explains that widgets use scheduled timelines and system refresh budgets, while Live Activities use ActivityKit updates and can receive push notifications:
+https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date
+https://developer.apple.com/documentation/activitykit
+
+## Open and run in Xcode
+
+1. Unzip the project on your Mac.
+2. Open `VBCStainachDamen.xcodeproj` directly in Xcode.
+3. Select the `VBCStainachDamen` app target and open **Signing & Capabilities**.
+4. Choose your Apple development team. Change the example bundle identifier `com.example.VBCStainachDamen` to a unique identifier if Xcode asks.
+5. Under **App Groups**, create or select the same group for both targets. The starter currently uses `group.com.example.VBCStainachDamen`; change it in both `.entitlements` files and `SharedModels.swift` if you choose a different group.
+6. Select the `VBCStainachWidget` target and configure its signing team too.
+7. Connect your iPhone, select it as the run destination, and press **Run**.
+
+The project targets iOS 17 or newer. Xcode and an Apple development team are required to install it on an iPhone. A paid Apple Developer Program membership is not required for basic testing on your own device, but some distribution and push-notification capabilities require additional setup.
+
+## Add the widgets on iPhone
+
+- Home Screen: long-press an empty area → Edit → Add Widget → VBC Stainach Damen.
+- Lock Screen: long-press the Lock Screen → Customize → Lock Screen → tap a widget slot → choose VBC Stainach Damen.
+- Live Activity: open the app and tap **Live Activity starten / aktualisieren**. Make sure Live Activities are allowed in iPhone Settings.
+
+## Test the ÖVV live-ticker request
+
+1. Open a match in VolleyAustria / ÖVV and use its share option if it provides a match link.
+2. In VBC Stainach Damen, tap **Spiel & Match-ID bearbeiten**.
+3. Paste the match ID or share URL into **ÖVV-Match-ID oder Match-Link** and save.
+4. Tap **ÖVV-Live-Ticker testen**.
+5. Note the HTTP status and response preview. This is diagnostic output; a successful HTTP response alone does not prove that the response contains live point scores.
+
+Please send the HTTP status and response preview (remove any personal information) if you want the response mapped into the app's score model.
