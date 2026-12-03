@@ -1,0 +1,34 @@
+workflows:
+  ios-simulator-check:
+    name: VBC Stainach Damen - iOS Simulator build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show Xcode version
+        script: xcodebuild -version
+      - name: Build app and widget for iOS Simulator (unsigned)
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project "$CM_BUILD_DIR/VBCStainachDamen.xcodeproj" \
+            -scheme "VBCStainachDamen" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee "$CM_BUILD_DIR/xcodebuild-simulator.log"
+      - name: Package simulator app
+        script: |
+          APP_PATH="$CM_BUILD_DIR/DerivedData/Build/Products/Debug-iphonesimulator/VBCStainachDamen.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Could not find built simulator app at: $APP_PATH"
+            exit 1
+          fi
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$CM_BUILD_DIR/VBCStainachDamen-Simulator-App.zip"
+    artifacts:
+      - VBCStainachDamen-Simulator-App.zip
+      - xcodebuild-simulator.log
+      - /tmp/xcodebuild_logs/*.log
