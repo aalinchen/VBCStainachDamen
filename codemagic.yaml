@@ -19,6 +19,8 @@ workflows:
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$CM_BUILD_DIR/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
+            ENABLE_DEBUG_DYLIB=NO \
+            ENABLE_PREVIEWS=NO \
             build | tee "$CM_BUILD_DIR/xcodebuild-simulator.log"
       - name: Package simulator app
         script: |

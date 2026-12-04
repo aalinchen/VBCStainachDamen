@@ -26,6 +26,7 @@ struct ContentView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         header
+                        favoritesLink
                         nextMatchCard
                         liveScoreCard
                         dataConnectionCard
@@ -85,6 +86,31 @@ struct ContentView: View {
                 .font(.title2)
         }
         .padding(.top, 8)
+    }
+
+    private var favoritesLink: some View {
+        NavigationLink {
+            FavoritesView()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "heart.text.square.fill")
+                    .font(.title2)
+                    .foregroundStyle(pink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Favoriten").font(.headline).foregroundStyle(ink)
+                    Text("\(FavoritesStore.loadTeams().count) Teams · Suchen, folgen, sortieren")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(16)
+            .background(.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private var nextMatchCard: some View {

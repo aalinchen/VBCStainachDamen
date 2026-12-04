@@ -297,6 +297,8 @@ struct VBCStainachLiveActivity: Widget {
 struct VBCStainachWidgetBundle: WidgetBundle {
     var body: some Widget {
         VBCStainachWidget()
+        FavoriteTeamsWidget()
+        TeamLockScreenWidget()
         VBCStainachLiveActivity()
     }
 }

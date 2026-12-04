@@ -68,3 +68,13 @@ The project targets iOS 17 or newer. Xcode and an Apple development team are req
 5. Note the HTTP status and response preview. This is diagnostic output; a successful HTTP response alone does not prove that the response contains live point scores.
 
 Please send the HTTP status and response preview (remove any personal information) if you want the response mapped into the app's score model.
+
+
+## Multi-team update (step 2)
+
+- **Favourites:** open "Favoriten" in the app to follow/unfollow teams (heart), reorder (Edit) and delete. Stored in the App Group (`FavoritesStore` in `TeamModels.swift`). First launch keeps VBC Stainach as the only favourite.
+- **Team search:** searches the built-in list plus teams you add yourself. A real search across all Austrian teams needs a verified ÖVV data source and is **not** implemented yet.
+- **Home Screen widget "Favoriten-Teams"** (small/medium/large): shows the selected favourite, its position (e.g. 2/3), next match, live/finished/postponed status and set scores. Previous/next buttons use AppIntents (`SwitchTeamIntent`); the selection is stored in the App Group.
+- **Lock Screen widget "Favoriten-Team (Sperrbildschirm)"** (circular/rectangular/inline): long-press the widget → Edit Widget → choose a favourite team (`SelectTeamIntent`).
+- **Match data:** VBC Stainach still comes from the manual editor. Other teams show "Noch keine Spieldaten" until a data provider calls `FavoritesStore.setMatch(_:for:)`.
+- The original "VBC Stainach Damen" widget and the Live Activity are unchanged.
