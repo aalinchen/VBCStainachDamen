@@ -86,3 +86,13 @@ Please send the HTTP status and response preview (remove any personal informatio
 - **Limit:** WidgetKit does not let a widget make its own container see-through in full-colour mode. The five styles are approximations built from system materials; true see-through glass comes from the iOS Clear / Tinted Home Screen setting.
 - **Per-instance teams:** the Home Screen widget is now configurable like the Lock Screen widgets. No team chosen = follows the favourites selection and shows the previous/next buttons; a team chosen = pinned to that team (no buttons).
 - **In the app** `glassEffect()` (iOS 26+, Material fallback before) is used for the Favoriten/Darstellung cards and the settings panels (`glassCard()` in `WidgetAppearanceView.swift`).
+
+### Update: Liquid Glass first
+- The original "VBC Stainach Damen" Home Screen widget is no longer offered (replaced by "Favoriten-Teams"; code kept in `VBCStainachWidget.swift`).
+- Default appearance is now "Klares Glas".
+- Real Liquid Glass is applied by iOS itself in the Clear/Tinted Home Screen looks (accented rendering mode); see the app's Widget-Darstellung screen.
+
+### Update: native Liquid Glass only
+- Widgets draw **no** backgrounds or materials: `containerBackground(for: .widget) { Color.clear }`, outline logos instead of filled badges, no capsule/pill fills. iOS supplies the surface and applies Liquid Glass in the Clear / Tinted Home Screen looks.
+- The old opaque pink widget code and the pink Live Activity tint were removed (`activityBackgroundTint(nil)`).
+- The style/background options were removed from "Widget-Darstellung"; accent, font, logos and density remain.

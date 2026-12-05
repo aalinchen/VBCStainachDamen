@@ -121,87 +121,22 @@ struct TeamIntentProvider: AppIntentTimelineProvider {
 
 // MARK: - Glass styling
 
-/// Colours that adapt to the widget rendering mode. In accented (Clear / Tinted Home Screen) mode the system
-/// tints all content white and replaces the background, so we use neutral colours and mark key content
-/// with widgetAccentable().
+/// Colours that adapt to the widget rendering mode. In accented mode (the system's Clear / Tinted Home Screen)
+/// iOS tints all content white, so key content is marked with widgetAccentable() and uses neutral colours.
+/// No backgrounds are drawn anywhere: iOS supplies the widget surface (Liquid Glass).
 struct WidgetPalette {
     let accent: Color        // icons, badges, scores
     let accentText: Color    // small status text, tuned for contrast
-    let chip: Color          // small capsules and buttons
 
     init(_ appearance: WidgetAppearance, mode: WidgetRenderingMode, dark: Bool) {
         if mode == .fullColor {
             accent = appearance.tint
             accentText = appearance.readableTint(onDark: dark)
-            chip = dark ? Color.white.opacity(0.14) : Color.primary.opacity(0.08)
         } else {
             accent = Color.primary
             accentText = Color.primary
-            chip = Color.primary.opacity(0.14)
         }
     }
-}
-
-/// Container background. Only drawn in full-colour mode and never for Lock Screen widgets: in the system's
-/// Clear / Tinted appearances (accented mode) iOS removes it and applies its own Liquid Glass, so we return
-/// clear there instead of covering it. Materials are translucent; no wallpaper image is simulated.
-struct WidgetGlassBackground: View {
-    let appearance: WidgetAppearance
-
-    @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var mode
-
-    private var isAccessory: Bool {
-        switch family {
-        case .accessoryCircular, .accessoryRectangular, .accessoryInline: return true
-        default: return false
-        }
-    }
-
-    private var isDark: Bool { appearance.style == .dark }
-
-    var body: some View {
-        if isAccessory || mode != .fullColor {
-            Color.clear
-        } else {
-            styled
-        }
-    }
-
-    @ViewBuilder
-    private var styled: some View {
-        switch appearance.background {
-        case .none:
-            Color.clear
-        case .gradient:
-            LinearGradient(colors: [appearance.tint.opacity(0.55), Theme.lavender.opacity(0.45)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-        case .glass:
-            glass
-        }
-    }
-
-    @ViewBuilder
-    private var glass: some View {
-        let strength = appearance.style.tintStrength
-        ZStack {
-            switch appearance.style {
-            case .system: Rectangle().fill(.background)
-            case .clear: Rectangle().fill(.ultraThinMaterial)
-            case .pink: Rectangle().fill(.thinMaterial)
-            case .frosted: Rectangle().fill(.thickMaterial)
-            case .dark: Rectangle().fill(.ultraThinMaterial)
-            }
-            if isDark { Color.black.opacity(0.38) }
-            if strength > 0 { appearance.tint.opacity(strength) }
-            // Soft top-left highlight as a subtle reflection.
-            LinearGradient(colors: [Color.white.opacity(isDark ? 0.12 : 0.22), Color.clear],
-                           startPoint: .topLeading, endPoint: .center)
-        }
-        .environment(\.colorScheme, isDark ? .dark : colorSchemeFallback)
-    }
-
-    @Environment(\.colorScheme) private var colorSchemeFallback
 }
 
 // MARK: - Views
@@ -213,17 +148,17 @@ struct TeamWidgetView: View {
     let entry: TeamEntry
 
     private var appearance: WidgetAppearance { entry.appearance }
-    private var forceDark: Bool { appearance.style == .dark && renderingMode == .fullColor }
     private var palette: WidgetPalette {
-        WidgetPalette(appearance, mode: renderingMode, dark: forceDark || systemScheme == .dark)
+        WidgetPalette(appearance, mode: renderingMode, dark: systemScheme == .dark)
     }
     private var density: InfoDensity { appearance.density }
 
     var body: some View {
         content
             .fontDesign(appearance.fontDesign.design)
-            .environment(\.colorScheme, forceDark ? .dark : systemScheme)
-            .containerBackground(for: .widget) { WidgetGlassBackground(appearance: appearance) }
+            // No custom background: iOS draws the widget surface and applies Liquid Glass in the
+            // Clear / Tinted Home Screen looks. A clear container lets the system decide.
+            .containerBackground(for: .widget) { Color.clear }
     }
 
     @ViewBuilder
@@ -385,7 +320,7 @@ struct TeamWidgetView: View {
                     if let team = entry.team {
                         VStack(spacing: 6) {
                             if appearance.showLogos {
-                                TeamBadge(team: team, size: 48, tint: palette.accent).widgetAccentable()
+                                TeamBadge(team: team, size: 48, tint: palette.accent, filled: false).widgetAccentable()
                             }
                             Text(team.name).font(.caption.weight(.bold)).lineLimit(1)
                         }
@@ -404,13 +339,8 @@ struct TeamWidgetView: View {
                     Spacer()
                     VStack(spacing: 6) {
                         if appearance.showLogos {
-                            ZStack {
-                                Circle().fill(palette.chip)
-                                Text(Team(id: "", name: match.opponent, league: "", volleynetTeamID: nil).initials)
-                                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(width: 48, height: 48)
+                            TeamBadge(team: Team(id: "", name: match.opponent, league: "", volleynetTeamID: nil),
+                                      size: 48, tint: .secondary, filled: false)
                         }
                         Text(match.opponent).font(.caption.weight(.bold)).lineLimit(2)
                             .multilineTextAlignment(.center)
@@ -458,7 +388,7 @@ struct TeamWidgetView: View {
         HStack(spacing: 6) {
             if let team = entry.team {
                 if appearance.showLogos {
-                    TeamBadge(team: team, size: 24, tint: palette.accent).widgetAccentable()
+                    TeamBadge(team: team, size: 24, tint: palette.accent, filled: false).widgetAccentable()
                 }
                 Text(team.name).font(.caption.weight(.bold)).lineLimit(1)
             } else {
@@ -468,8 +398,7 @@ struct TeamWidgetView: View {
             if entry.total > 0 {
                 Text("\(entry.position)/\(entry.total)")
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
-                    .padding(.horizontal, 7).padding(.vertical, 4)
-                    .background(palette.chip, in: Capsule())
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -524,8 +453,8 @@ struct TeamWidgetView: View {
         Button(intent: SwitchTeamIntent(step: step)) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .bold))
-                .frame(width: 34, height: 26)
-                .background(palette.chip, in: Capsule())
+                .frame(width: 44, height: 30)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

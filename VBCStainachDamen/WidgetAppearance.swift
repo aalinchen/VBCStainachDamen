@@ -4,43 +4,6 @@ import WidgetKit
 
 // MARK: - Options
 
-enum WidgetStyle: String, Codable, CaseIterable, Identifiable {
-    case system, clear, pink, frosted, dark
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .system: return "System-Standard"
-        case .clear: return "Klares Glas"
-        case .pink: return "Rosa Glas"
-        case .frosted: return "Mattes Glas"
-        case .dark: return "Dunkles Glas"
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .system: return "Folgt dem Hell-/Dunkelmodus von iOS."
-        case .clear: return "Durchscheinend, nur ein Hauch von Spiegelung."
-        case .pink: return "Dezent rosa getöntes Glas."
-        case .frosted: return "Stärker milchig mit mehr Unschärfe."
-        case .dark: return "Dunkles, durchscheinendes Glas."
-        }
-    }
-
-    /// How strongly the preferred tint colour is mixed into the glass.
-    var tintStrength: Double {
-        switch self {
-        case .system: return 0
-        case .clear: return 0.05
-        case .pink: return 0.20
-        case .frosted: return 0.08
-        case .dark: return 0.10
-        }
-    }
-}
-
 enum InfoDensity: String, Codable, CaseIterable, Identifiable {
     case compact, standard, detailed
     var id: String { rawValue }
@@ -74,29 +37,15 @@ enum WidgetFontDesign: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum WidgetBackgroundKind: String, Codable, CaseIterable, Identifiable {
-    case glass, gradient, none
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .glass: return "Glas"
-        case .gradient: return "Verlauf"
-        case .none: return "Ohne"
-        }
-    }
-}
-
 // MARK: - Appearance model
 
 struct WidgetAppearance: Codable, Equatable {
-    var style: WidgetStyle = .pink
     var tintRed: Double = 0.91
     var tintGreen: Double = 0.57
     var tintBlue: Double = 0.70
     var fontDesign: WidgetFontDesign = .standard
     var showLogos: Bool = true
     var density: InfoDensity = .standard
-    var background: WidgetBackgroundKind = .glass
 
     var tint: Color { Color(red: tintRed, green: tintGreen, blue: tintBlue) }
 

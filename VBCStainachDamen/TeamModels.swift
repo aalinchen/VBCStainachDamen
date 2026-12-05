@@ -256,10 +256,16 @@ struct TeamBadge: View {
     let team: Team
     var size: CGFloat = 34
     var tint: Color = Theme.pink
+    /// false = outline only (used in widgets, where no filled surfaces are drawn)
+    var filled: Bool = true
 
     var body: some View {
         ZStack {
-            Circle().fill(tint.opacity(0.18))
+            if filled {
+                Circle().fill(tint.opacity(0.18))
+            } else {
+                Circle().strokeBorder(tint, lineWidth: max(1.5, size * 0.05))
+            }
             Text(team.initials)
                 .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
                 .foregroundStyle(tint)
