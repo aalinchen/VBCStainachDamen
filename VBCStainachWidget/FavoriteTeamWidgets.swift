@@ -292,7 +292,13 @@ enum TeamEntryBuilder {
     /// last known data is kept.
     static func refreshedEntry(_ config: WidgetConfig) async -> TeamEntry {
         if let r = resolve(config) {
-            await MatchService.refresh(r.team, force: false, reloadWidgets: false)
+            // Widgets must finish quickly: race the refresh against a timer and fall back to cached data.
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { await MatchService.refresh(r.team, force: false, reloadWidgets: false, light: true) }
+                group.addTask { try? await Task.sleep(nanoseconds: 8_000_000_000) }
+                await group.next()
+                group.cancelAll()
+            }
         }
         return entry(config)
     }

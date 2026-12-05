@@ -30,7 +30,7 @@ struct Team: Codable, Hashable, Identifiable {
     static let vbcStainach = Team(
         id: "vbc-stainach-damen",
         name: "VBC Stainach",
-        league: "2. Gebietsliga Damen",
+        league: "StVV - 2. Gebietsliga Damen",
         volleynetTeamID: "72616", // from the ÖVV team-schedule URL referenced in the README
         clubID: "club-vbc-stainach"
     )
@@ -143,6 +143,7 @@ enum FavoritesStore {
             return teams.filter { $0.volleynetTeamID != nil }.map { team in
                 var migrated = team
                 if migrated.clubID == nil { migrated.clubID = ClubDirectoryService.clubID(forTeamName: team.name) }
+                if migrated.id == Team.vbcStainach.id { migrated.league = Team.vbcStainach.league }
                 return migrated
             }
         }

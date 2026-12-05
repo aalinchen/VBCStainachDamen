@@ -36,6 +36,7 @@ struct FavoritesView: View {
                     FavoritesStore.saveTeams(favorites)
                 }
             }
+            .listRowBackground(Color.clear)
 
             Section("Teams suchen") {
                 Picker("Mannschaft", selection: $gender) {
@@ -64,8 +65,17 @@ struct FavoritesView: View {
                     Label("Ligen durchsuchen", systemImage: "list.bullet.rectangle")
                 }
             }
+            .listRowBackground(Color.clear)
 
             Section("Datenquelle") {
+                Toggle("Letztes Ergebnis anzeigen (Test)", isOn: Binding(
+                    get: { DebugOptions.showLastResult },
+                    set: { newValue in
+                        DebugOptions.showLastResult = newValue
+                        statusTick += 1
+                        if newValue { Task { await refresh(force: true) } }
+                    }
+                ))
                 Button {
                     Task { await refresh(force: true) }
                 } label: {
@@ -84,6 +94,7 @@ struct FavoritesView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
+            .listRowBackground(Color.clear)
         }
         .id(statusTick)
         .scrollContentBackground(.hidden)
@@ -95,7 +106,8 @@ struct FavoritesView: View {
         .tint(palette.primary)
         .refreshable { await refresh(force: true) }
         .task {
-            if TeamIndexStore.isEmpty, let first = favorites.first { await TeamService.seedIndex(from: first) }
+            let needsSeed = TeamIndexStore.isEmpty || ClubDirectoryStore.all().contains { $0.state == .unknown }
+            if needsSeed, let first = favorites.first { await TeamService.seedIndex(from: first) }
             await refresh(force: false)
         }
     }
@@ -120,8 +132,8 @@ struct FavoritesView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(team.name).font(.headline)
                 if let match = FavoritesStore.match(for: team) {
-                    Text("\(match.statusTitle): \(match.isHome ? "vs." : "@") \(match.opponent) · \(match.dateText) · \(match.timeText)")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    Text(matchLine(match))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(3)
                 } else if let error = FavoritesStore.lastError(for: team) {
                     Text(error).font(.caption).foregroundStyle(.red)
                 } else {
@@ -133,6 +145,19 @@ struct FavoritesView: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    private func matchLine(_ match: TeamMatch) -> String {
+        let versus = "\(match.isHome ? "vs." : "@") \(match.opponent)"
+        switch match.status {
+        case .finished:
+            let sets = match.setScores.isEmpty ? "" : " (\(match.setScoresText))"
+            return "Beendet \(match.setsText) \(versus) · \(match.dateText)\(sets)"
+        case .live:
+            return "LIVE · Satz \(match.currentSet) · \(match.setsText) \(versus)"
+        default:
+            return "\(match.statusTitle): \(versus) · \(match.dateText) · \(match.timeText)"
         }
     }
 
@@ -178,6 +203,7 @@ struct LeagueListView: View {
             } label: {
                 Text(league.name)
             }
+            .listRowBackground(Color.clear)
         }
         .scrollContentBackground(.hidden)
         .background(ThemedBackground())
@@ -196,6 +222,7 @@ struct LeagueTeamsView: View {
 
     var body: some View {
         List {
+            Group {
             if loading {
                 HStack { ProgressView(); Text("Lade Teams …") }
             } else if let error {
@@ -214,6 +241,8 @@ struct LeagueTeamsView: View {
                     }
                 }
             }
+            }
+            .listRowBackground(Color.clear)
         }
         .scrollContentBackground(.hidden)
         .background(ThemedBackground())

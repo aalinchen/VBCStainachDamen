@@ -32,6 +32,7 @@ struct ClubDirectoryView: View {
                     }
                 }
             }
+            .listRowBackground(Color.clear)
 
             Section("Vereine (\(clubs.count))") {
                 ForEach(clubs) { club in
@@ -40,7 +41,8 @@ struct ClubDirectoryView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(club.name).font(.headline)
-                            Text("\(club.state.title) · \(ClubDirectoryService.teams(of: club, gender: .all).count) Teams")
+                            let count = ClubDirectoryService.teams(of: club, gender: .all).count
+                            Text("\(club.state.title) · \(count) \(count == 1 ? "Team" : "Teams")")
                                 .font(.caption).foregroundStyle(palette.textSecondary)
                         }
                     }
@@ -50,6 +52,7 @@ struct ClubDirectoryView: View {
                         .font(.footnote).foregroundStyle(palette.textSecondary)
                 }
             }
+            .listRowBackground(Color.clear)
 
             Section("Verzeichnis") {
                 Button {
@@ -71,6 +74,7 @@ struct ClubDirectoryView: View {
                 Text("Vereine werden aus den Teamnamen der ÖVV-Wettbewerbe abgeleitet (volleynet.at führt Teams, keine Vereinsliste). Bundesländer ohne regionale Wettbewerbe in der ÖVV-Navigation (z. B. Tirol, Kärnten, Burgenland) erscheinen nur, wenn ihre Teams in einem gelesenen Wettbewerb spielen.")
                     .font(.caption2).foregroundStyle(palette.textSecondary)
             }
+            .listRowBackground(Color.clear)
         }
         .id(tick)
         .scrollContentBackground(.hidden)
@@ -110,6 +114,7 @@ struct ClubDetailView: View {
                 }
                 .pickerStyle(.segmented)
             }
+            .listRowBackground(Color.clear)
             Section("Teams") {
                 ForEach(teams) { team in
                     Button { toggle(team) } label: {
@@ -130,6 +135,7 @@ struct ClubDetailView: View {
                         .font(.footnote).foregroundStyle(palette.textSecondary)
                 }
             }
+            .listRowBackground(Color.clear)
         }
         .scrollContentBackground(.hidden)
         .background(ThemedBackground())

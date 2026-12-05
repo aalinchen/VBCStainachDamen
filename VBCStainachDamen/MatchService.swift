@@ -13,9 +13,24 @@ struct TeamFeed: Codable, Equatable {
 
     /// What widgets and the app show: a fresh result for 12 hours, otherwise the next fixture, otherwise the last result.
     func display(now: Date = .now) -> TeamMatch? {
+        if DebugOptions.showLastResult, let result = lastResult { return result } // test switch
         if let result = lastResult, now > result.date, now.timeIntervalSince(result.date) < 12 * 3600 { return result }
         if let next = upcoming.first(where: { $0.date.addingTimeInterval(3 * 3600) > now }) { return next }
         return lastResult
+    }
+}
+
+/// Test switches stored in the App Group.
+enum DebugOptions {
+    private static let showLastResultKey = "debug.showLastResult"
+
+    /// Shows the last played match (result and set scores) instead of the next fixture.
+    static var showLastResult: Bool {
+        get { AppGroup.defaults.bool(forKey: showLastResultKey) }
+        set {
+            AppGroup.defaults.set(newValue, forKey: showLastResultKey)
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 }
 
@@ -69,7 +84,8 @@ enum MatchService {
 
     /// Refreshes one team: upcoming fixtures from /teams/{id}/upcoming, plus the result of a match that just dropped off.
     /// `reloadWidgets` must be false when called from inside a widget timeline provider.
-    static func refresh(_ team: Team, force: Bool = false, reloadWidgets: Bool = true) async {
+    /// `light` skips the extra requests for results (used by widgets, which must finish quickly).
+    static func refresh(_ team: Team, force: Bool = false, reloadWidgets: Bool = true, light: Bool = false) async {
         guard team.volleynetTeamID != nil else { return }
         let provider = DataProviders.provider(for: team)
         var feed = MatchCache.feed(for: team.id) ?? TeamFeed(teamID: team.id)
@@ -85,12 +101,12 @@ enum MatchService {
             let previousNext = feed.upcoming.first
             feed.upcoming = fixtures
 
-            if let previous = previousNext, let id = previous.matchID,
+            if !light, let previous = previousNext, let id = previous.matchID,
                !fixtures.contains(where: { $0.matchID == id }),
                let result = try? await provider.match(id: id, team: team) {
                 feed.lastResult = result
             }
-            if feed.lastResult == nil,
+            if !light, feed.lastResult == nil,
                let lastID = try? await provider.lastMatchID(for: team),
                let result = try? await provider.match(id: lastID, team: team) {
                 feed.lastResult = result
@@ -98,6 +114,7 @@ enum MatchService {
             feed.fetchedAt = .now
             feed.lastError = nil
         } catch {
+            if Task.isCancelled { return } // cancelled because a widget ran out of time: keep the old state
             feed.lastError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
 

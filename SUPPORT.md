@@ -1,11 +1,12 @@
 # VolleyPulse – supported clubs and data (status 5 Dec 2026)
 
-Nothing below has been run on a device or in the Codemagic build yet. "Read on the website" means the page content
-was checked by hand; the Swift code that reads it is unverified until the first run (see Datenquelle prüfen in the app).
+Status after the first Appetize run (5 Dec 2026, iOS 27.2 simulator): the build compiles and runs. Fixture discovery for
+VBC Stainach was tested in the app (Datenquelle prüfen): 5 upcoming matches were read correctly (date, time, home/away,
+opponent, venue, competition). Results, set scores, live scores and widget data were not verified in that run.
 
 | Club / team | Automatic fixtures | Results and set scores | Live scores |
 |---|---|---|---|
-| VBC Stainach (ÖVV team 72616) | Page structure checked on volleynet.at; app parser untested | Match page 36662 checked; app parser untested | Not available / not verified |
+| VBC Stainach (ÖVV team 72616) | Works (tested in app, 5 fixtures) | Not yet seen in the app | Not available / not verified |
 | Every other club in the directory | Same source and parser in principle; not checked per club | Same | Not available / not verified |
 
 Directory entries are not support claims. A club counts as supported only after its fixtures appear in the app
