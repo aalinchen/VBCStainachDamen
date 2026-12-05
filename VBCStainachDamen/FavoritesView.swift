@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FavoritesView: View {
+    @Environment(\.palette) private var palette
     @State private var favorites: [Team] = FavoritesStore.loadTeams()
     @State private var query = ""
     @State private var gender: TeamGender = .all
@@ -53,6 +54,11 @@ struct FavoritesView: View {
                         .foregroundStyle(.secondary)
                 }
                 NavigationLink {
+                    ClubDirectoryView(favorites: $favorites)
+                } label: {
+                    Label("Vereine durchsuchen", systemImage: "building.2")
+                }
+                NavigationLink {
                     LeagueListView(favorites: $favorites, gender: gender)
                 } label: {
                     Label("Ligen durchsuchen", systemImage: "list.bullet.rectangle")
@@ -81,12 +87,12 @@ struct FavoritesView: View {
         }
         .id(statusTick)
         .scrollContentBackground(.hidden)
-        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .background(ThemedBackground())
         .searchable(text: $query, prompt: "Team suchen")
         .navigationTitle("Favoriten")
         .toolbar(.visible, for: .navigationBar)
         .toolbar { EditButton() }
-        .tint(Theme.pink)
+        .tint(palette.primary)
         .refreshable { await refresh(force: true) }
         .task {
             if TeamIndexStore.isEmpty, let first = favorites.first { await TeamService.seedIndex(from: first) }
@@ -100,11 +106,11 @@ struct FavoritesView: View {
         HStack(spacing: 12) {
             TeamBadge(team: team)
             VStack(alignment: .leading, spacing: 2) {
-                Text(team.name).font(.headline).foregroundStyle(Theme.ink)
+                Text(team.name).font(.headline).foregroundStyle(palette.text)
                 Text(team.league).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if let trailing { Image(systemName: trailing).foregroundStyle(Theme.pink) }
+            if let trailing { Image(systemName: trailing).foregroundStyle(palette.primary) }
         }
     }
 
@@ -157,10 +163,11 @@ struct FavoritesView: View {
 // MARK: - Browse leagues
 
 struct LeagueListView: View {
+    @Environment(\.palette) private var palette
     @Binding var favorites: [Team]
     let gender: TeamGender
 
-    private var leagues: [LeagueInfo] {
+    private var leagues: [Competition] {
         LeagueCatalog.all.filter { gender == .all || $0.gender == gender }
     }
 
@@ -173,14 +180,15 @@ struct LeagueListView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .background(ThemedBackground())
         .navigationTitle("Ligen")
         .toolbar(.visible, for: .navigationBar)
     }
 }
 
 struct LeagueTeamsView: View {
-    let league: LeagueInfo
+    @Environment(\.palette) private var palette
+    let league: Competition
     @Binding var favorites: [Team]
     @State private var teams: [Team] = []
     @State private var loading = true
@@ -200,15 +208,15 @@ struct LeagueTeamsView: View {
                 Button { toggle(team) } label: {
                     HStack(spacing: 12) {
                         TeamBadge(team: team)
-                        Text(team.name).font(.headline).foregroundStyle(Theme.ink)
+                        Text(team.name).font(.headline).foregroundStyle(palette.text)
                         Spacer()
-                        Image(systemName: isFavorite(team) ? "heart.fill" : "heart").foregroundStyle(Theme.pink)
+                        Image(systemName: isFavorite(team) ? "heart.fill" : "heart").foregroundStyle(palette.primary)
                     }
                 }
             }
         }
         .scrollContentBackground(.hidden)
-        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .background(ThemedBackground())
         .navigationTitle(league.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)

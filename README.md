@@ -103,3 +103,7 @@ Please send the HTTP status and response preview (remove any personal informatio
 - **Code:** `Volleynet.swift` (client, tokenizer, parser), `MatchService.swift` (cache, refresh, team discovery, league list), `DataSourceView.swift` (diagnostics, share the report if parsing fails).
 - **Refresh:** app start, favourite changes, pull-to-refresh, and inside every widget timeline (cache 30 min, 10 min around match time). Last good data is kept on errors; widgets show "Stand …".
 - **Not verified:** the parser was written from the page content seen on 5 Dec 2026 and has not been run against the raw HTML. Live scores are not implemented. Written permission from ÖVV for automated access is still needed before publishing.
+
+## VolleyPulse (steps 7+)
+- Display name "VolleyPulse" (bundle ID, targets and Codemagic names unchanged). Club/team/competition models, club directory,
+  provider protocol, six themes with light/dark, glass toggle, per-widget team/club/theme/appearance/glass/layout. See SUPPORT.md.

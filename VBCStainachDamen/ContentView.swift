@@ -9,25 +9,22 @@ struct ContentView: View {
     @State private var probeError: String?
     @State private var isTestingTicker = false
 
-    private let pink = Color(red: 0.91, green: 0.57, blue: 0.70)
-    private let lavender = Color(red: 0.77, green: 0.72, blue: 0.91)
-    private let ink = Color(red: 0.28, green: 0.23, blue: 0.34)
+    @Environment(\.palette) private var palette
+    private var pink: Color { palette.primary }
+    private var lavender: Color { palette.secondary }
+    private var ink: Color { palette.text }
 
     var body: some View {
         NavigationStack {
             ZStack {
-                LinearGradient(
-                    colors: [Color(red: 1.0, green: 0.94, blue: 0.97), Color(red: 0.96, green: 0.94, blue: 1.0)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                .ignoresSafeArea()
+                ThemedBackground()
 
                 ScrollView {
                     VStack(spacing: 18) {
                         header
                         favoritesLink
                         appearanceLink
+                        clubSectionLabel
                         nextMatchCard
                         liveScoreCard
                         dataConnectionCard
@@ -69,7 +66,7 @@ struct ContentView: View {
     private var header: some View {
         HStack(spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 18).fill(.white.opacity(0.88))
+                Color.clear.glassCard(cornerRadius: 18)
                 Image(systemName: "volleyball.fill")
                     .font(.system(size: 28, weight: .semibold))
                     .foregroundStyle(pink)
@@ -77,11 +74,11 @@ struct ContentView: View {
             .frame(width: 58, height: 58)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("VBC STAINACH")
+                Text("ÖSTERREICH · VOLLEYBALL")
                     .font(.caption.weight(.bold))
                     .tracking(1.8)
                     .foregroundStyle(pink)
-                Text("Damen")
+                Text("VolleyPulse")
                     .font(.largeTitle.bold())
                     .foregroundStyle(ink)
             }
@@ -120,15 +117,15 @@ struct ContentView: View {
 
     private var appearanceLink: some View {
         NavigationLink {
-            WidgetAppearanceView()
+            AppearanceSettingsView()
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "sparkles.rectangle.stack.fill")
                     .font(.title2)
                     .foregroundStyle(pink)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Widget-Darstellung").font(.headline).foregroundStyle(ink)
-                    Text("Liquid Glass, Farbe, Schrift, Logos")
+                    Text("Darstellung").font(.headline).foregroundStyle(ink)
+                    Text("Design, Hell/Dunkel, Glas, Widgets")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -141,6 +138,14 @@ struct ContentView: View {
             .glassCard()
         }
         .buttonStyle(.plain)
+    }
+
+    private var clubSectionLabel: some View {
+        Text("VBC STAINACH · DAMEN  —  Live-Erfassung (erster unterstützter Verein)")
+            .font(.caption2.weight(.bold))
+            .foregroundStyle(palette.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
     }
 
     private var nextMatchCard: some View {
@@ -170,7 +175,7 @@ struct ContentView: View {
                 teamColumn(name: match.awayTeamName, isVBC: !match.isHome)
             }
 
-            Divider().overlay(.white)
+            Divider().overlay(palette.border)
             HStack {
                 Label(match.date.formatted(.dateTime.weekday(.wide).day().month(.wide)), systemImage: "calendar")
                 Spacer(minLength: 8)
@@ -196,9 +201,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(18)
-        .background(.white.opacity(0.91), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26).stroke(.white, lineWidth: 1.5))
-        .shadow(color: pink.opacity(0.12), radius: 18, y: 8)
+        .glassCard(cornerRadius: 26)
     }
 
     private func teamColumn(name: String, isVBC: Bool) -> some View {
@@ -252,7 +255,7 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
         }
         .padding(18)
-        .background(.white.opacity(0.76), in: RoundedRectangle(cornerRadius: 24))
+        .glassCard(cornerRadius: 24)
     }
 
     private func scoreRow(team: String, score: Int, accent: Bool) -> some View {
@@ -328,7 +331,7 @@ struct ContentView: View {
             }
         }
         .padding(16)
-        .background(.white.opacity(0.72), in: RoundedRectangle(cornerRadius: 22))
+        .glassCard(cornerRadius: 22)
     }
 
     private var controls: some View {
@@ -339,7 +342,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 15)
                     .background(pink, in: RoundedRectangle(cornerRadius: 16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(palette.onPrimary)
             }
 
             Button(action: startLiveActivity) {

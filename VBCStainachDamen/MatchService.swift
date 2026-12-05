@@ -70,7 +70,8 @@ enum MatchService {
     /// Refreshes one team: upcoming fixtures from /teams/{id}/upcoming, plus the result of a match that just dropped off.
     /// `reloadWidgets` must be false when called from inside a widget timeline provider.
     static func refresh(_ team: Team, force: Bool = false, reloadWidgets: Bool = true) async {
-        guard let vid = team.volleynetTeamID else { return }
+        guard team.volleynetTeamID != nil else { return }
+        let provider = DataProviders.provider(for: team)
         var feed = MatchCache.feed(for: team.id) ?? TeamFeed(teamID: team.id)
         let now = Date.now
         if !force {
@@ -80,24 +81,18 @@ enum MatchService {
         feed.lastAttempt = now
 
         do {
-            let html = try await VolleynetClient.fetchHTML(path: "/teams/\(vid)/upcoming")
-            let tokens = HTMLTokenizer.tokens(from: html)
-            guard tokens.contains(.text("Spielplan")) else {
-                throw VolleynetError.parse("Spielplan nicht gefunden (Seitenstruktur geändert?)")
-            }
-            let fixtures = VolleynetParser.parseUpcoming(tokens, team: team)
+            let fixtures = try await provider.upcomingMatches(for: team)
             let previousNext = feed.upcoming.first
             feed.upcoming = fixtures
 
             if let previous = previousNext, let id = previous.matchID,
                !fixtures.contains(where: { $0.matchID == id }),
-               let result = try? await fetchMatch(id: id, team: team) {
+               let result = try? await provider.match(id: id, team: team) {
                 feed.lastResult = result
             }
             if feed.lastResult == nil,
-               let teamHTML = try? await VolleynetClient.fetchHTML(path: "/teams/\(vid)"),
-               let lastID = VolleynetParser.lastMatchID(HTMLTokenizer.tokens(from: teamHTML)),
-               let result = try? await fetchMatch(id: lastID, team: team) {
+               let lastID = try? await provider.lastMatchID(for: team),
+               let result = try? await provider.match(id: lastID, team: team) {
                 feed.lastResult = result
             }
             feed.fetchedAt = .now
@@ -120,11 +115,6 @@ enum MatchService {
         }
     }
 
-    static func fetchMatch(id: String, team: Team) async throws -> TeamMatch? {
-        let html = try await VolleynetClient.fetchHTML(path: "/matches/\(id)")
-        return VolleynetParser.parseMatch(HTMLTokenizer.tokens(from: html), matchID: id, team: team)
-    }
-
     /// Keeps the original single-team screen and Live Activity on automatic data (unless a live score is being entered).
     private static func syncLegacyMatch(from feed: TeamFeed) {
         let current = MatchStorage.load()
@@ -144,32 +134,30 @@ enum MatchService {
 // MARK: - Team discovery
 
 enum TeamGender: String, CaseIterable, Identifiable {
-    case all, women, men
+    case all, women, men, youth
     var id: String { rawValue }
     var title: String {
         switch self {
         case .all: return "Alle"
         case .women: return "Damen"
         case .men: return "Herren"
+        case .youth: return "Jugend"
         }
     }
-}
 
-extension Team {
-    var gender: TeamGender {
-        let text = league.lowercased()
-        if text.contains("damen") || text.contains("weiblich") || text.contains("women") { return .women }
-        if text.contains("herren") || text.contains("männlich") || text.contains("men") { return .men }
+    /// Category from a competition or team name. Youth competitions are matched first ("U20 weiblich").
+    static func detect(in text: String) -> TeamGender {
+        let lower = text.lowercased()
+        if text.range(of: "\\bU\\d{2}\\b", options: .regularExpression) != nil
+            || lower.contains("jugend") || lower.contains("nachwuchs") { return .youth }
+        if lower.contains("damen") || lower.contains("weiblich") || lower.contains("women") { return .women }
+        if lower.contains("herren") || lower.contains("männlich") || lower.contains(" men") || lower.hasSuffix("men") { return .men }
         return .all
     }
 }
 
-struct LeagueInfo: Identifiable, Hashable {
-    let id: String
-    let name: String
-    var gender: TeamGender {
-        Team(id: "", name: "", league: name, volleynetTeamID: nil).gender
-    }
+extension Team {
+    var gender: TeamGender { TeamGender.detect(in: league + " " + name) }
 }
 
 enum LeagueCatalog {
@@ -229,10 +217,10 @@ enum LeagueCatalog {
     WVV - Cup Damen|58234
     """
 
-    static let all: [LeagueInfo] = raw.split(separator: "\n").compactMap { line in
+    static let all: [Competition] = raw.split(separator: "\n").compactMap { line in
         let parts = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
         guard parts.count == 2 else { return nil }
-        return LeagueInfo(id: parts[1], name: parts[0])
+        return Competition(id: parts[1], name: parts[0])
     }
 }
 
@@ -245,34 +233,13 @@ enum TeamService {
         }
     }
 
-    private static func team(from stub: VolleynetParser.TeamStub, league: String) -> Team {
-        if let builtIn = Team.builtIn.first(where: { $0.volleynetTeamID == stub.id }) { return builtIn }
-        return Team(id: "ovv-\(stub.id)", name: stub.name, league: stub.league ?? league, volleynetTeamID: stub.id)
-    }
-
-    /// Loads the teams of one competition (standings page). Returns an empty list if the page lists none.
-    static func teams(in league: LeagueInfo) async throws -> [Team] {
-        let html = try await VolleynetClient.fetchHTML(path: "/levels/\(league.id)")
-        let tokens = HTMLTokenizer.tokens(from: html)
-        var stubs = VolleynetParser.parseTeamLinks(tokens)
-
-        if stubs.isEmpty {
-            var subLevels: [String] = []
-            for token in tokens {
-                if case .link(let path) = token, path.hasPrefix("/levels/\(league.id)/") {
-                    let sub = String(path.dropFirst("/levels/\(league.id)/".count))
-                    if !sub.isEmpty, !subLevels.contains(sub) { subLevels.append(sub) }
-                }
-            }
-            for sub in subLevels.prefix(4) {
-                try? await Task.sleep(nanoseconds: 400_000_000)
-                if let page = try? await VolleynetClient.fetchHTML(path: "/levels/\(league.id)/\(sub)") {
-                    stubs += VolleynetParser.parseTeamLinks(HTMLTokenizer.tokens(from: page))
-                }
-            }
-        }
-        let teams = stubs.map { team(from: $0, league: league.name) }
+    /// Loads the teams of one competition through the competition's data provider and records them in the
+    /// team index and club directory.
+    static func teams(in competition: Competition) async throws -> [Team] {
+        let provider = DataProviders.all.first { $0.id == competition.providerID } ?? DataProviders.all[0]
+        let teams = try await provider.teams(in: competition)
         TeamIndexStore.add(teams)
+        ClubDirectoryService.registerClubs(from: teams, competition: competition.name)
         return teams
     }
 
@@ -281,6 +248,12 @@ enum TeamService {
         guard let vid = favourite.volleynetTeamID,
               let html = try? await VolleynetClient.fetchHTML(path: "/teams/\(vid)") else { return }
         let stubs = VolleynetParser.parseTeamLinks(HTMLTokenizer.tokens(from: html))
-        TeamIndexStore.add(stubs.map { team(from: $0, league: favourite.league) })
+        let teams: [Team] = stubs.map { stub in
+            if let builtIn = Team.builtIn.first(where: { $0.volleynetTeamID == stub.id }) { return builtIn }
+            return Team(id: "ovv-\(stub.id)", name: stub.name, league: stub.league ?? favourite.league,
+                        volleynetTeamID: stub.id, clubID: ClubDirectoryService.clubID(forTeamName: stub.name))
+        }
+        TeamIndexStore.add(teams)
+        ClubDirectoryService.registerClubs(from: teams, competition: favourite.league)
     }
 }

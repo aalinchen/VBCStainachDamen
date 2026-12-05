@@ -7,7 +7,7 @@ struct VBCStainachLiveActivity: Widget {
         ActivityConfiguration(for: MatchActivityAttributes.self) { context in
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("VBC STAINACH DAMEN")
+                    Text("VOLLEYPULSE")
                         .font(.caption.weight(.bold))
                     Text("vs. \(context.attributes.opponent)")
                         .font(.subheadline)

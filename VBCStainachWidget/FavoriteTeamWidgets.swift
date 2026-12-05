@@ -4,7 +4,7 @@ import WidgetKit
 
 // MARK: - App Intents
 
-/// Interactive Home Screen buttons: step through the favourites list (-1 = previous, +1 = next).
+/// Interactive Home Screen buttons: step through the favourites (or through one club's favourites).
 struct SwitchTeamIntent: AppIntent {
     static let title: LocalizedStringResource = "Team wechseln"
     static let isDiscoverable: Bool = false
@@ -12,12 +12,21 @@ struct SwitchTeamIntent: AppIntent {
     @Parameter(title: "Schritt")
     var step: Int
 
-    init() { self.step = 1 }
+    @Parameter(title: "Verein")
+    var clubID: String
 
-    init(step: Int) { self.step = step }
+    init() {
+        self.step = 1
+        self.clubID = ""
+    }
+
+    init(step: Int, clubID: String = "") {
+        self.step = step
+        self.clubID = clubID
+    }
 
     func perform() async throws -> some IntentResult {
-        FavoritesStore.moveSelection(by: step)
+        FavoritesStore.moveSelection(by: step, clubID: clubID.isEmpty ? nil : clubID)
         return .result()
     }
 }
@@ -46,15 +55,140 @@ struct TeamEntityQuery: EntityQuery {
     }
 }
 
-/// Per-widget-instance configuration for the Lock Screen widgets.
+struct ClubEntity: AppEntity {
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Verein")
+    static let defaultQuery = ClubEntityQuery()
+
+    var id: String
+    var name: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
+    }
+}
+
+/// Offers the clubs of the user's favourite teams.
+struct ClubEntityQuery: EntityQuery {
+    private func favouriteClubs() -> [ClubEntity] {
+        let ids = Set(FavoritesStore.loadTeams().compactMap { $0.clubID })
+        return ClubDirectoryStore.all()
+            .filter { ids.contains($0.id) }
+            .map { ClubEntity(id: $0.id, name: $0.name) }
+    }
+
+    func entities(for identifiers: [String]) async throws -> [ClubEntity] {
+        favouriteClubs().filter { identifiers.contains($0.id) }
+    }
+
+    func suggestedEntities() async throws -> [ClubEntity] {
+        favouriteClubs()
+    }
+}
+
+enum WidgetScope: String, AppEnum {
+    case favorites, team, club
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Anzeige")
+    static let caseDisplayRepresentations: [WidgetScope: DisplayRepresentation] = [
+        .favorites: DisplayRepresentation(title: "Alle Favoriten"),
+        .team: DisplayRepresentation(title: "Ein Team"),
+        .club: DisplayRepresentation(title: "Ein Verein")
+    ]
+}
+
+enum ThemeChoice: String, AppEnum {
+    case appDefault, blossom, midnight, minimal, ocean, forest, lavender
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Design")
+    static let caseDisplayRepresentations: [ThemeChoice: DisplayRepresentation] = [
+        .appDefault: DisplayRepresentation(title: "Wie in der App"),
+        .blossom: DisplayRepresentation(title: "Blossom"),
+        .midnight: DisplayRepresentation(title: "Midnight"),
+        .minimal: DisplayRepresentation(title: "Minimal"),
+        .ocean: DisplayRepresentation(title: "Ocean"),
+        .forest: DisplayRepresentation(title: "Forest"),
+        .lavender: DisplayRepresentation(title: "Lavender")
+    ]
+
+    var themeID: ThemeID? { ThemeID(rawValue: rawValue) }
+}
+
+enum AppearanceChoice: String, AppEnum {
+    case appDefault, system, light, dark
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Hell/Dunkel")
+    static let caseDisplayRepresentations: [AppearanceChoice: DisplayRepresentation] = [
+        .appDefault: DisplayRepresentation(title: "Wie in der App"),
+        .system: DisplayRepresentation(title: "System"),
+        .light: DisplayRepresentation(title: "Hell"),
+        .dark: DisplayRepresentation(title: "Dunkel")
+    ]
+}
+
+enum GlassChoice: String, AppEnum {
+    case appDefault, on, off
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Glas")
+    static let caseDisplayRepresentations: [GlassChoice: DisplayRepresentation] = [
+        .appDefault: DisplayRepresentation(title: "Wie in der App"),
+        .on: DisplayRepresentation(title: "Transparent (Glas)"),
+        .off: DisplayRepresentation(title: "Farbiger Hintergrund")
+    ]
+}
+
+enum LayoutChoice: String, AppEnum {
+    case appDefault, compact, expanded
+
+    static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Layout")
+    static let caseDisplayRepresentations: [LayoutChoice: DisplayRepresentation] = [
+        .appDefault: DisplayRepresentation(title: "Wie in der App"),
+        .compact: DisplayRepresentation(title: "Kompakt"),
+        .expanded: DisplayRepresentation(title: "Erweitert")
+    ]
+}
+
+/// Per-widget-instance configuration (Home Screen and Lock Screen).
 struct SelectTeamIntent: WidgetConfigurationIntent {
-    static let title: LocalizedStringResource = "Team auswählen"
-    static let description: IntentDescription? = IntentDescription("Wähle ein Favoriten-Team für dieses Widget.")
+    static let title: LocalizedStringResource = "Widget einrichten"
+    static let description: IntentDescription? = IntentDescription("Team, Verein oder alle Favoriten sowie Design wählen.")
+
+    @Parameter(title: "Anzeige", default: WidgetScope.favorites)
+    var scope: WidgetScope
 
     @Parameter(title: "Team")
     var team: TeamEntity?
 
+    @Parameter(title: "Verein")
+    var club: ClubEntity?
+
+    @Parameter(title: "Design", default: ThemeChoice.appDefault)
+    var theme: ThemeChoice
+
+    @Parameter(title: "Hell/Dunkel", default: AppearanceChoice.appDefault)
+    var appearance: AppearanceChoice
+
+    @Parameter(title: "Glas", default: GlassChoice.appDefault)
+    var glass: GlassChoice
+
+    @Parameter(title: "Layout", default: LayoutChoice.appDefault)
+    var layout: LayoutChoice
+
     init() {}
+
+    var config: WidgetConfig {
+        WidgetConfig(scope: scope, teamID: team?.id, clubID: club?.id, theme: theme,
+                     appearance: appearance, glass: glass, layout: layout)
+    }
+}
+
+struct WidgetConfig {
+    var scope: WidgetScope = .favorites
+    var teamID: String? = nil
+    var clubID: String? = nil
+    var theme: ThemeChoice = .appDefault
+    var appearance: AppearanceChoice = .appDefault
+    var glass: GlassChoice = .appDefault
+    var layout: LayoutChoice = .appDefault
 }
 
 // MARK: - Timeline entry
@@ -65,46 +199,102 @@ struct TeamEntry: TimelineEntry {
     let position: Int
     let total: Int
     let match: TeamMatch?
-    /// True when this widget instance was configured for one fixed team (no switch buttons then).
+    /// True when this widget instance shows one fixed team (no switch buttons then).
     var isPinned: Bool = false
     var appearance: WidgetAppearance = AppearanceStore.load()
     var lastUpdated: Date? = nil
     var lastError: String? = nil
+    var themeID: ThemeID = ThemeStore.load().themeID
+    var forcedScheme: ColorScheme? = nil
+    var glass: Bool = true
+    /// Club whose favourites the switch buttons step through ("" = all favourites).
+    var switchClubID: String = ""
 
     static let sample = TeamEntry(date: .now, team: .vbcStainach, position: 1, total: 2, match: .sample,
                                   lastUpdated: .now)
 }
 
 enum TeamEntryBuilder {
-    /// Resolves the team of a widget instance: configured team (pinned) or the one selected with the buttons.
-    static func resolve(teamID: String?) -> (team: Team, position: Int, total: Int, pinned: Bool)? {
-        let teams = FavoritesStore.loadTeams()
-        guard !teams.isEmpty else { return nil }
-        if let teamID, let index = teams.firstIndex(where: { $0.id == teamID }) {
-            return (teams[index], index + 1, teams.count, true)
+    struct Resolved {
+        let team: Team
+        let position: Int
+        let total: Int
+        let pinned: Bool
+        let clubID: String
+    }
+
+    /// One team, one club's favourites, or all favourites, depending on the widget configuration.
+    static func resolve(_ config: WidgetConfig) -> Resolved? {
+        let all = FavoritesStore.loadTeams()
+        guard !all.isEmpty else { return nil }
+        switch config.scope {
+        case .team:
+            if let id = config.teamID, let index = all.firstIndex(where: { $0.id == id }) {
+                return Resolved(team: all[index], position: index + 1, total: all.count, pinned: true, clubID: "")
+            }
+        case .club:
+            if let clubID = config.clubID {
+                let subset = all.filter { $0.clubID == clubID }
+                if !subset.isEmpty {
+                    let index = subset.firstIndex { $0.id == FavoritesStore.selectedID } ?? 0
+                    return Resolved(team: subset[index], position: index + 1, total: subset.count, pinned: false, clubID: clubID)
+                }
+            }
+        case .favorites:
+            break
         }
         let index = FavoritesStore.selectedIndex()
-        return (teams[index], index + 1, teams.count, false)
+        return Resolved(team: all[index], position: index + 1, total: all.count, pinned: false, clubID: "")
+    }
+
+    private static func scheme(for choice: AppearanceChoice, global: ThemeSettings) -> ColorScheme? {
+        switch choice {
+        case .appDefault: return global.displayMode.colorScheme
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
+    private static func glass(for choice: GlassChoice, global: ThemeSettings) -> Bool {
+        switch choice {
+        case .appDefault: return global.glass
+        case .on: return true
+        case .off: return false
+        }
     }
 
     /// Builds the entry from cached data only (no network).
-    static func entry(teamID: String?, at date: Date = .now) -> TeamEntry {
-        guard let r = resolve(teamID: teamID) else {
-            return TeamEntry(date: date, team: nil, position: 0, total: 0, match: nil)
+    static func entry(_ config: WidgetConfig, at date: Date = .now) -> TeamEntry {
+        let global = ThemeStore.load()
+        var appearance = AppearanceStore.load()
+        switch config.layout {
+        case .compact: appearance.density = .compact
+        case .expanded: appearance.density = .detailed
+        case .appDefault: break
+        }
+        let themeID = config.theme.themeID ?? global.themeID
+        let forced = scheme(for: config.appearance, global: global)
+        let useGlass = glass(for: config.glass, global: global)
+
+        guard let r = resolve(config) else {
+            return TeamEntry(date: date, team: nil, position: 0, total: 0, match: nil, appearance: appearance,
+                             themeID: themeID, forcedScheme: forced, glass: useGlass)
         }
         return TeamEntry(date: date, team: r.team, position: r.position, total: r.total,
-                         match: FavoritesStore.match(for: r.team), isPinned: r.pinned,
+                         match: FavoritesStore.match(for: r.team), isPinned: r.pinned, appearance: appearance,
                          lastUpdated: FavoritesStore.lastUpdated(for: r.team),
-                         lastError: FavoritesStore.lastError(for: r.team))
+                         lastError: FavoritesStore.lastError(for: r.team),
+                         themeID: themeID, forcedScheme: forced, glass: useGlass, switchClubID: r.clubID)
     }
 
     /// Refreshes the team's data (if the cache is stale) and then builds the entry. Never fails: on errors the
     /// last known data is kept.
-    static func refreshedEntry(teamID: String?) async -> TeamEntry {
-        if let r = resolve(teamID: teamID) {
+    static func refreshedEntry(_ config: WidgetConfig) async -> TeamEntry {
+        if let r = resolve(config) {
             await MatchService.refresh(r.team, force: false, reloadWidgets: false)
         }
-        return entry(teamID: teamID)
+        return entry(config)
     }
 
     static func nextRefresh(for entry: TeamEntry) -> Date {
@@ -126,29 +316,56 @@ struct TeamIntentProvider: AppIntentTimelineProvider {
 
     func snapshot(for configuration: SelectTeamIntent, in context: Context) async -> TeamEntry {
         if context.isPreview { return .sample }
-        return TeamEntryBuilder.entry(teamID: configuration.team?.id)
+        return TeamEntryBuilder.entry(configuration.config)
     }
 
     func timeline(for configuration: SelectTeamIntent, in context: Context) async -> Timeline<TeamEntry> {
-        let entry = await TeamEntryBuilder.refreshedEntry(teamID: configuration.team?.id)
+        let entry = await TeamEntryBuilder.refreshedEntry(configuration.config)
         return Timeline(entries: [entry], policy: .after(TeamEntryBuilder.nextRefresh(for: entry)))
     }
 }
 
-/// Colours that adapt to the widget rendering mode. In accented mode (the system's Clear / Tinted Home Screen)
-/// iOS tints all content white, so key content is marked with widgetAccentable() and uses neutral colours.
-/// No backgrounds are drawn anywhere: iOS supplies the widget surface (Liquid Glass).
+/// Colours from the chosen theme. In accented mode (the system's Clear / Tinted Home Screen) iOS tints all content
+/// white, so key content is marked with widgetAccentable() and uses neutral colours.
 struct WidgetPalette {
     let accent: Color        // icons, badges, scores
-    let accentText: Color    // small status text, tuned for contrast
+    let accentText: Color    // small status text
 
-    init(_ appearance: WidgetAppearance, mode: WidgetRenderingMode, dark: Bool) {
+    init(theme: ThemeID, scheme: ColorScheme, mode: WidgetRenderingMode) {
         if mode == .fullColor {
-            accent = appearance.tint
-            accentText = appearance.readableTint(onDark: dark)
+            let p = ThemeCatalog.palette(theme, dark: scheme == .dark)
+            accent = p.primary
+            accentText = p.accent
         } else {
             accent = Color.primary
             accentText = Color.primary
+        }
+    }
+}
+
+/// Container background. Glass (default) = clear: iOS supplies the surface and Liquid Glass in the Clear / Tinted
+/// Home Screen looks. Without glass the theme's background gradient is used, in full-colour mode only.
+struct WidgetBackground: View {
+    let theme: ThemeID
+    let scheme: ColorScheme
+    let glass: Bool
+
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var mode
+
+    private var isAccessory: Bool {
+        switch family {
+        case .accessoryCircular, .accessoryRectangular, .accessoryInline: return true
+        default: return false
+        }
+    }
+
+    var body: some View {
+        if glass || mode != .fullColor || isAccessory {
+            Color.clear
+        } else {
+            let p = ThemeCatalog.palette(theme, dark: scheme == .dark)
+            LinearGradient(colors: [p.backgroundTop, p.backgroundBottom], startPoint: .top, endPoint: .bottom)
         }
     }
 }
@@ -162,8 +379,9 @@ struct TeamWidgetView: View {
     let entry: TeamEntry
 
     private var appearance: WidgetAppearance { entry.appearance }
+    private var scheme: ColorScheme { entry.forcedScheme ?? systemScheme }
     private var palette: WidgetPalette {
-        WidgetPalette(appearance, mode: renderingMode, dark: systemScheme == .dark)
+        WidgetPalette(theme: entry.themeID, scheme: scheme, mode: renderingMode)
     }
     private var density: InfoDensity { appearance.density }
 
@@ -171,9 +389,10 @@ struct TeamWidgetView: View {
         content
             .fontDesign(appearance.fontDesign.design)
             .unredacted() // never fall back to grey skeleton lines
-            // No custom background: iOS draws the widget surface and applies Liquid Glass in the
-            // Clear / Tinted Home Screen looks. A clear container lets the system decide.
-            .containerBackground(for: .widget) { Color.clear }
+            .environment(\.colorScheme, scheme)
+            .containerBackground(for: .widget) {
+                WidgetBackground(theme: entry.themeID, scheme: scheme, glass: entry.glass)
+            }
     }
 
     @ViewBuilder
@@ -216,7 +435,7 @@ struct TeamWidgetView: View {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(entry.team?.name.uppercased() ?? "VBC")
+            Text(entry.team?.name.uppercased() ?? "VOLLEYPULSE")
                 .font(.system(size: 10, weight: .bold))
                 .lineLimit(1)
                 .widgetAccentable()
@@ -489,7 +708,7 @@ struct TeamWidgetView: View {
     }
 
     private func switchButton(step: Int, symbol: String) -> some View {
-        Button(intent: SwitchTeamIntent(step: step)) {
+        Button(intent: SwitchTeamIntent(step: step, clubID: entry.switchClubID)) {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .bold))
                 .frame(width: 44, height: 30)
@@ -508,8 +727,8 @@ struct FavoriteTeamsWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: SelectTeamIntent.self, provider: TeamIntentProvider()) { entry in
             TeamWidgetView(entry: entry)
         }
-        .configurationDisplayName("Favoriten-Teams")
-        .description("Nächstes Spiel oder Live-Stand. Ohne Auswahl wechselst du das Team mit den Pfeilen; mit Auswahl zeigt dieses Widget immer dasselbe Team.")
+        .configurationDisplayName("VolleyPulse")
+        .description("Nächstes Spiel oder Stand. Ein Team, ein Verein oder alle Favoriten; mit den Pfeilen wechselst du das Team.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -521,8 +740,8 @@ struct TeamLockScreenWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: SelectTeamIntent.self, provider: TeamIntentProvider()) { entry in
             TeamWidgetView(entry: entry)
         }
-        .configurationDisplayName("Favoriten-Team (Sperrbildschirm)")
-        .description("Wähle ein Team für dieses Widget. Zeigt das nächste Spiel oder den Live-Stand.")
+        .configurationDisplayName("VolleyPulse (Sperrbildschirm)")
+        .description("Nächstes Spiel oder Stand für ein Team, einen Verein oder alle Favoriten.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

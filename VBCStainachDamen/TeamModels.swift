@@ -9,23 +9,6 @@ enum AppGroup {
     static var defaults: UserDefaults { UserDefaults(suiteName: id) ?? .standard }
 }
 
-// MARK: - Theme (shared between app and widgets)
-
-enum Theme {
-    static let pink = Color(red: 0.91, green: 0.57, blue: 0.70)
-    static let softPink = Color(red: 0.96, green: 0.78, blue: 0.86)
-    static let lavender = Color(red: 0.77, green: 0.72, blue: 0.91)
-    static let ink = Color(red: 0.28, green: 0.23, blue: 0.34)
-
-    static var backgroundGradient: LinearGradient {
-        LinearGradient(
-            colors: [Color(red: 1.0, green: 0.94, blue: 0.97), Color(red: 0.96, green: 0.94, blue: 1.0)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-}
-
 // MARK: - Team
 
 struct Team: Codable, Hashable, Identifiable {
@@ -34,6 +17,10 @@ struct Team: Codable, Hashable, Identifiable {
     var league: String
     /// ÖVV / VolleyNet team ID, if known. Used later by the data provider.
     var volleynetTeamID: String?
+    /// Club this team belongs to (separate from the competition the team plays in).
+    var clubID: String? = nil
+    /// Data provider that delivers this team's matches; nil means "volleynet".
+    var providerID: String? = nil
 
     var initials: String {
         let letters = name.split(separator: " ").prefix(2).compactMap { $0.first }.map { String($0) }.joined()
@@ -44,7 +31,8 @@ struct Team: Codable, Hashable, Identifiable {
         id: "vbc-stainach-damen",
         name: "VBC Stainach",
         league: "2. Gebietsliga Damen",
-        volleynetTeamID: "72616" // from the ÖVV team-schedule URL referenced in the README
+        volleynetTeamID: "72616", // from the ÖVV team-schedule URL referenced in the README
+        clubID: "club-vbc-stainach"
     )
 
     /// Initial favourite. All other teams come from volleynet.at (see TeamService).
@@ -152,7 +140,11 @@ enum FavoritesStore {
     static func loadTeams() -> [Team] {
         if let data = defaults.data(forKey: teamsKey),
            let teams = try? JSONDecoder().decode([Team].self, from: data) {
-            return teams.filter { $0.volleynetTeamID != nil }
+            return teams.filter { $0.volleynetTeamID != nil }.map { team in
+                var migrated = team
+                if migrated.clubID == nil { migrated.clubID = ClubDirectoryService.clubID(forTeamName: team.name) }
+                return migrated
+            }
         }
         return [.vbcStainach] // first launch: keep the original single-team behaviour
     }
@@ -182,14 +174,19 @@ enum FavoritesStore {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    static func moveSelection(by step: Int) {
-        let teams = loadTeams()
+    /// Steps through all favourites, or only through the favourites of one club (`clubID`).
+    static func moveSelection(by step: Int, clubID: String? = nil) {
+        let all = loadTeams()
+        let teams = clubID.map { id in all.filter { $0.clubID == id } } ?? all
         guard teams.count > 1 else { return }
-        let count = teams.count
-        let next = ((selectedIndex() + step) % count + count) % count
+        let selectedID = defaults.string(forKey: selectedKey)
+        let current = teams.firstIndex { $0.id == selectedID } ?? 0
+        let next = ((current + step) % teams.count + teams.count) % teams.count
         defaults.set(teams[next].id, forKey: selectedKey)
         WidgetCenter.shared.reloadAllTimelines()
     }
+
+    static var selectedID: String? { defaults.string(forKey: selectedKey) }
 
     // Matches (from the cache filled by MatchService) ------------------------------
 
@@ -211,20 +208,22 @@ enum FavoritesStore {
 struct TeamBadge: View {
     let team: Team
     var size: CGFloat = 34
-    var tint: Color = Theme.pink
+    var tint: Color? = nil
     /// false = outline only (used in widgets, where no filled surfaces are drawn)
     var filled: Bool = true
+    @Environment(\.palette) private var palette
 
     var body: some View {
+        let color = tint ?? palette.primary
         ZStack {
             if filled {
-                Circle().fill(tint.opacity(0.18))
+                Circle().fill(color.opacity(0.18))
             } else {
-                Circle().strokeBorder(tint, lineWidth: max(1.5, size * 0.05))
+                Circle().strokeBorder(color, lineWidth: max(1.5, size * 0.05))
             }
             Text(team.initials)
                 .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
-                .foregroundStyle(tint)
+                .foregroundStyle(color)
         }
         .frame(width: size, height: size)
     }

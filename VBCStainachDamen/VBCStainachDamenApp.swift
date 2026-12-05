@@ -1,10 +1,15 @@
 import SwiftUI
 
 @main
-struct VBCStainachDamenApp: App {
+struct VolleyPulseApp: App {
+    @StateObject private var themeManager = ThemeManager()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            ThemeScope(manager: themeManager) {
+                ContentView()
+            }
+            .environmentObject(themeManager)
         }
     }
 }

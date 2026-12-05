@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Runs the real volleynet.at requests and shows what was read. Use "Teilen" to send the report for debugging.
 struct DataSourceView: View {
+    @Environment(\.palette) private var palette
     @State private var report = "Noch nicht ausgeführt."
     @State private var running = false
 
@@ -28,10 +29,10 @@ struct DataSourceView: View {
             }
             .padding()
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .background(ThemedBackground())
         .navigationTitle("Datenquelle")
         .toolbar(.visible, for: .navigationBar)
-        .tint(Theme.pink)
+        .tint(palette.primary)
     }
 
     private func run() async {
