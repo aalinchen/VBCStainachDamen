@@ -27,6 +27,7 @@ struct ContentView: View {
                     VStack(spacing: 18) {
                         header
                         favoritesLink
+                        appearanceLink
                         nextMatchCard
                         liveScoreCard
                         dataConnectionCard
@@ -108,7 +109,32 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(16)
-            .background(.white.opacity(0.85), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .glassCard()
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var appearanceLink: some View {
+        NavigationLink {
+            WidgetAppearanceView()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles.rectangle.stack.fill")
+                    .font(.title2)
+                    .foregroundStyle(pink)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Widget-Darstellung").font(.headline).foregroundStyle(ink)
+                    Text("Liquid Glass, Farbe, Schrift, Logos")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(16)
+            .glassCard()
         }
         .buttonStyle(.plain)
     }

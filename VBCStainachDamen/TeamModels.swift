@@ -255,13 +255,14 @@ enum FavoritesStore {
 struct TeamBadge: View {
     let team: Team
     var size: CGFloat = 34
+    var tint: Color = Theme.pink
 
     var body: some View {
         ZStack {
-            Circle().fill(Theme.pink.opacity(0.18))
+            Circle().fill(tint.opacity(0.18))
             Text(team.initials)
                 .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
-                .foregroundStyle(Theme.pink)
+                .foregroundStyle(tint)
         }
         .frame(width: size, height: size)
     }

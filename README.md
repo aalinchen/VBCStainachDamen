@@ -78,3 +78,11 @@ Please send the HTTP status and response preview (remove any personal informatio
 - **Lock Screen widget "Favoriten-Team (Sperrbildschirm)"** (circular/rectangular/inline): long-press the widget → Edit Widget → choose a favourite team (`SelectTeamIntent`).
 - **Match data:** VBC Stainach still comes from the manual editor. Other teams show "Noch keine Spieldaten" until a data provider calls `FavoritesStore.setMatch(_:for:)`.
 - The original "VBC Stainach Damen" widget and the Live Activity are unchanged.
+
+## Liquid Glass widgets (step 3)
+
+- **Widget-Darstellung** (app → "Widget-Darstellung"): System-Standard, Klares / Rosa / Mattes / Dunkles Glas, Akzentfarbe, Schriftdesign, Team-Logos an/aus, Informationsdichte (kompakt/standard/ausführlich) and Hintergrund (Glas / Verlauf / Ohne). Stored in the App Group (`AppearanceStore`), widgets reload on every change.
+- **Rendering modes:** in full-colour mode the widget draws translucent materials (no wallpaper image, no opaque fill). In the system's Clear / Tinted Home Screen looks (accented mode) iOS removes the widget background and applies its own Liquid Glass; the widget then returns a clear background, uses neutral colours and marks key content with `widgetAccentable()`.
+- **Limit:** WidgetKit does not let a widget make its own container see-through in full-colour mode. The five styles are approximations built from system materials; true see-through glass comes from the iOS Clear / Tinted Home Screen setting.
+- **Per-instance teams:** the Home Screen widget is now configurable like the Lock Screen widgets. No team chosen = follows the favourites selection and shows the previous/next buttons; a team chosen = pinned to that team (no buttons).
+- **In the app** `glassEffect()` (iOS 26+, Material fallback before) is used for the Favoriten/Darstellung cards and the settings panels (`glassCard()` in `WidgetAppearanceView.swift`).
