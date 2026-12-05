@@ -68,39 +68,54 @@ struct TeamEntry: TimelineEntry {
     /// True when this widget instance was configured for one fixed team (no switch buttons then).
     var isPinned: Bool = false
     var appearance: WidgetAppearance = AppearanceStore.load()
+    var lastUpdated: Date? = nil
+    var lastError: String? = nil
 
-    static let sample = TeamEntry(date: .now, team: .vbcStainach, position: 1, total: 2, match: .sample)
+    static let sample = TeamEntry(date: .now, team: .vbcStainach, position: 1, total: 2, match: .sample,
+                                  lastUpdated: .now)
 }
 
 enum TeamEntryBuilder {
-    /// Entry for the team currently selected through the interactive buttons.
-    static func selected(at date: Date = .now) -> TeamEntry {
+    /// Resolves the team of a widget instance: configured team (pinned) or the one selected with the buttons.
+    static func resolve(teamID: String?) -> (team: Team, position: Int, total: Int, pinned: Bool)? {
         let teams = FavoritesStore.loadTeams()
-        guard !teams.isEmpty else { return TeamEntry(date: date, team: nil, position: 0, total: 0, match: nil) }
-        let index = FavoritesStore.selectedIndex()
-        return entry(for: teams[index], position: index + 1, total: teams.count, date: date, pinned: false)
-    }
-
-    /// Entry for a team chosen in the widget configuration; without a choice it follows the selected team.
-    static func configured(teamID: String?, at date: Date = .now) -> TeamEntry {
-        let teams = FavoritesStore.loadTeams()
+        guard !teams.isEmpty else { return nil }
         if let teamID, let index = teams.firstIndex(where: { $0.id == teamID }) {
-            return entry(for: teams[index], position: index + 1, total: teams.count, date: date, pinned: true)
+            return (teams[index], index + 1, teams.count, true)
         }
-        return selected(at: date)
+        let index = FavoritesStore.selectedIndex()
+        return (teams[index], index + 1, teams.count, false)
     }
 
-    private static func entry(for team: Team, position: Int, total: Int, date: Date, pinned: Bool) -> TeamEntry {
-        TeamEntry(date: date, team: team, position: position, total: total,
-                  match: FavoritesStore.match(for: team), isPinned: pinned)
+    /// Builds the entry from cached data only (no network).
+    static func entry(teamID: String?, at date: Date = .now) -> TeamEntry {
+        guard let r = resolve(teamID: teamID) else {
+            return TeamEntry(date: date, team: nil, position: 0, total: 0, match: nil)
+        }
+        return TeamEntry(date: date, team: r.team, position: r.position, total: r.total,
+                         match: FavoritesStore.match(for: r.team), isPinned: r.pinned,
+                         lastUpdated: FavoritesStore.lastUpdated(for: r.team),
+                         lastError: FavoritesStore.lastError(for: r.team))
+    }
+
+    /// Refreshes the team's data (if the cache is stale) and then builds the entry. Never fails: on errors the
+    /// last known data is kept.
+    static func refreshedEntry(teamID: String?) async -> TeamEntry {
+        if let r = resolve(teamID: teamID) {
+            await MatchService.refresh(r.team, force: false, reloadWidgets: false)
+        }
+        return entry(teamID: teamID)
     }
 
     static func nextRefresh(for entry: TeamEntry) -> Date {
-        let regular = entry.date.addingTimeInterval(15 * 60)
-        if let match = entry.match, match.status == .upcoming, match.date > entry.date, match.date < regular {
-            return match.date
+        let now = entry.date
+        var interval: TimeInterval = 30 * 60
+        if let match = entry.match {
+            let untilStart = match.date.timeIntervalSince(now)
+            if match.status == .live || abs(untilStart) < 3 * 3600 { interval = 10 * 60 }
+            if match.status == .upcoming, untilStart > 0, untilStart < interval { return match.date }
         }
-        return regular
+        return now.addingTimeInterval(interval)
     }
 }
 
@@ -110,16 +125,15 @@ struct TeamIntentProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> TeamEntry { .sample }
 
     func snapshot(for configuration: SelectTeamIntent, in context: Context) async -> TeamEntry {
-        TeamEntryBuilder.configured(teamID: configuration.team?.id)
+        if context.isPreview { return .sample }
+        return TeamEntryBuilder.entry(teamID: configuration.team?.id)
     }
 
     func timeline(for configuration: SelectTeamIntent, in context: Context) async -> Timeline<TeamEntry> {
-        let entry = TeamEntryBuilder.configured(teamID: configuration.team?.id)
+        let entry = await TeamEntryBuilder.refreshedEntry(teamID: configuration.team?.id)
         return Timeline(entries: [entry], policy: .after(TeamEntryBuilder.nextRefresh(for: entry)))
     }
 }
-
-// MARK: - Glass styling
 
 /// Colours that adapt to the widget rendering mode. In accented mode (the system's Clear / Tinted Home Screen)
 /// iOS tints all content white, so key content is marked with widgetAccentable() and uses neutral colours.
@@ -156,6 +170,7 @@ struct TeamWidgetView: View {
     var body: some View {
         content
             .fontDesign(appearance.fontDesign.design)
+            .unredacted() // never fall back to grey skeleton lines
             // No custom background: iOS draws the widget surface and applies Liquid Glass in the
             // Clear / Tinted Home Screen looks. A clear container lets the system decide.
             .containerBackground(for: .widget) { Color.clear }
@@ -299,6 +314,9 @@ struct TeamWidgetView: View {
                             Label(match.venue, systemImage: "mappin.and.ellipse")
                                 .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                         }
+                        if density == .detailed, !match.competition.isEmpty {
+                            Text(match.competition).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                     Spacer(minLength: 6)
                     scoreOrDate(match)
@@ -307,6 +325,7 @@ struct TeamWidgetView: View {
                 emptyState
             }
             Spacer(minLength: 0)
+            updatedFooter
             switcher
         }
         .padding(2)
@@ -366,17 +385,18 @@ struct TeamWidgetView: View {
                             .widgetAccentable()
                     }
                 }
-                if density == .detailed {
-                    if !match.setScores.isEmpty {
-                        Text("Sätze: \(match.setScoresText)")
-                            .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                    Text(match.competition).font(.caption2).foregroundStyle(.secondary)
+                if density != .compact, !match.setScores.isEmpty {
+                    Text("Sätze: \(match.setScoresText)")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                if density != .compact, !match.competition.isEmpty {
+                    Text(match.competition).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }
             } else {
                 emptyState
             }
             Spacer(minLength: 0)
+            updatedFooter
             switcher
         }
         .padding(4)
@@ -427,13 +447,32 @@ struct TeamWidgetView: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(match.dateText).font(.subheadline.weight(.semibold))
                 Text(match.timeText).font(.caption).foregroundStyle(.secondary)
+                if match.date > entry.date {
+                    Text(match.date, style: .relative)
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
     }
 
     private var emptyState: some View {
-        Text(entry.team == nil ? "Öffne die App und wähle Favoriten." : "Noch keine Spieldaten für dieses Team.")
-            .font(.caption).foregroundStyle(.secondary)
+        Text(emptyMessage).font(.caption).foregroundStyle(.secondary)
+    }
+
+    private var emptyMessage: String {
+        if entry.team == nil { return "Öffne die App und wähle Favoriten." }
+        if entry.lastError != nil, entry.lastUpdated == nil { return "Keine Verbindung zu volleynet.at." }
+        if entry.lastUpdated == nil { return "Spieldaten werden geladen …" }
+        return "Kein weiteres Spiel geplant."
+    }
+
+    @ViewBuilder
+    private var updatedFooter: some View {
+        if density != .compact, entry.team != nil, entry.lastUpdated != nil || entry.lastError != nil {
+            let stamp = entry.lastUpdated.map { "Stand \($0.formatted(.dateTime.day().month(.defaultDigits).hour().minute()))" }
+            Text([stamp, entry.lastError == nil ? nil : "offline"].compactMap { $0 }.joined(separator: " · "))
+                .font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+        }
     }
 
     /// Previous / next team buttons (AppIntents). Hidden when there is nothing to switch between or when

@@ -96,3 +96,10 @@ Please send the HTTP status and response preview (remove any personal informatio
 - Widgets draw **no** backgrounds or materials: `containerBackground(for: .widget) { Color.clear }`, outline logos instead of filled badges, no capsule/pill fills. iOS supplies the surface and applies Liquid Glass in the Clear / Tinted Home Screen looks.
 - The old opaque pink widget code and the pink Live Activity tint were removed (`activityBackgroundTint(nil)`).
 - The style/background options were removed from "Widget-Darstellung"; accent, font, logos and density remain.
+
+## Automatic match data (step 6)
+
+- **Source:** public pages of volleynet.at (ÖVV, platform by Eliterro). No documented API found. Used pages: `/teams/{id}/upcoming` (fixtures), `/matches/{id}` (date, venue, set scores), `/teams/{id}` (last match, league table), `/levels/{id}` (league teams).
+- **Code:** `Volleynet.swift` (client, tokenizer, parser), `MatchService.swift` (cache, refresh, team discovery, league list), `DataSourceView.swift` (diagnostics, share the report if parsing fails).
+- **Refresh:** app start, favourite changes, pull-to-refresh, and inside every widget timeline (cache 30 min, 10 min around match time). Last good data is kept on errors; widgets show "Stand …".
+- **Not verified:** the parser was written from the page content seen on 5 Dec 2026 and has not been run against the raw HTML. Live scores are not implemented. Written permission from ÖVV for automated access is still needed before publishing.

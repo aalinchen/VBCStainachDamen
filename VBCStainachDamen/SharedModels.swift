@@ -17,29 +17,23 @@ struct VolleyballMatch: Codable, Hashable {
     var matchNumber: String
     var sourceLabel: String
 
-    static let nextMatch: VolleyballMatch = {
-        // Initial example fixture from the ÖVV team schedule. Check it against ÖVV before relying on it.
-        let date = Calendar(identifier: .gregorian).date(
-            from: DateComponents(timeZone: TimeZone(identifier: "Europe/Vienna"), year: 2027, month: 1, day: 9, hour: 15, minute: 0)
-        ) ?? .now
-
-        return VolleyballMatch(
-            opponent: "UVC Graz 5",
-            date: date,
-            venue: "Spielort laut ÖVV-Spielplan",
-            isHome: false,
-            isLive: false,
-            vbcSets: 0,
-            opponentSets: 0,
-            currentSet: 1,
-            vbcPoints: 0,
-            opponentPoints: 0,
-            matchID: "",
-            competition: "StVV · 2. Gebietsliga Damen",
-            matchNumber: "",
-            sourceLabel: "ÖVV-Spielplan · Termin bitte prüfen"
-        )
-    }()
+    /// Neutral state until the first automatic update from volleynet.at arrives (no hardcoded fixture).
+    static let nextMatch = VolleyballMatch(
+        opponent: "Wird geladen …",
+        date: .now,
+        venue: "",
+        isHome: false,
+        isLive: false,
+        vbcSets: 0,
+        opponentSets: 0,
+        currentSet: 1,
+        vbcPoints: 0,
+        opponentPoints: 0,
+        matchID: "",
+        competition: "",
+        matchNumber: "",
+        sourceLabel: "volleynet.at · wird abgerufen"
+    )
 
     var vbcTeamName: String { "VBC Stainach" }
     var homeTeamName: String { isHome ? vbcTeamName : opponent }

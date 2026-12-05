@@ -47,15 +47,8 @@ struct Team: Codable, Hashable, Identifiable {
         volleynetTeamID: "72616" // from the ÖVV team-schedule URL referenced in the README
     )
 
-    static let uvcGraz5 = Team(
-        id: "uvc-graz-5",
-        name: "UVC Graz 5",
-        league: "2. Gebietsliga Damen",
-        volleynetTeamID: nil
-    )
-
-    /// Teams that ship with the app. Everything else is added by the user until an ÖVV team search is available.
-    static let builtIn: [Team] = [.vbcStainach, .uvcGraz5]
+    /// Initial favourite. All other teams come from volleynet.at (see TeamService).
+    static let builtIn: [Team] = [.vbcStainach]
 }
 
 // MARK: - Match
@@ -83,6 +76,7 @@ struct TeamMatch: Codable, Hashable {
     var pointsAgainst: Int
     var setScores: [SetScore]
     var competition: String
+    var matchID: String? = nil
 
     var statusTitle: String {
         switch status {
@@ -158,7 +152,7 @@ enum FavoritesStore {
     static func loadTeams() -> [Team] {
         if let data = defaults.data(forKey: teamsKey),
            let teams = try? JSONDecoder().decode([Team].self, from: data) {
-            return teams
+            return teams.filter { $0.volleynetTeamID != nil }
         }
         return [.vbcStainach] // first launch: keep the original single-team behaviour
     }
@@ -197,57 +191,19 @@ enum FavoritesStore {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    // Catalog / custom teams ---------------------------------------------------
-
-    static func loadCustomTeams() -> [Team] {
-        guard let data = defaults.data(forKey: customKey),
-              let teams = try? JSONDecoder().decode([Team].self, from: data) else { return [] }
-        return teams
-    }
-
-    static func catalog() -> [Team] {
-        var seen = Set<String>()
-        return (Team.builtIn + loadCustomTeams()).filter { seen.insert($0.id).inserted }
-    }
-
-    @discardableResult
-    static func addCustomTeam(name: String, league: String = "Eigenes Team") -> Team {
-        let slug = name.lowercased()
-            .folding(options: .diacriticInsensitive, locale: .current)
-            .components(separatedBy: CharacterSet.alphanumerics.inverted)
-            .filter { !$0.isEmpty }
-            .joined(separator: "-")
-        let team = Team(id: "custom-\(slug)", name: name, league: league, volleynetTeamID: nil)
-        var custom = loadCustomTeams()
-        if !custom.contains(where: { $0.id == team.id }) && !Team.builtIn.contains(where: { $0.id == team.id }) {
-            custom.append(team)
-            if let data = try? JSONEncoder().encode(custom) { defaults.set(data, forKey: customKey) }
-        }
-        return team
-    }
-
-    // Matches -------------------------------------------------------------------
+    // Matches (from the cache filled by MatchService) ------------------------------
 
     static func match(for team: Team) -> TeamMatch? {
+        // A live score entered by hand in the app (VBC Stainach) takes precedence while it is live.
         if team.id == Team.vbcStainach.id {
-            return TeamMatch.from(MatchStorage.load())
+            let manual = MatchStorage.load()
+            if manual.isLive { return TeamMatch.from(manual) }
         }
-        return loadMatches()[team.id]
+        return MatchCache.feed(for: team.id)?.display()
     }
 
-    /// Entry point for the future ÖVV data provider: stores the latest fetched match per team.
-    static func setMatch(_ match: TeamMatch?, for team: Team) {
-        var all = loadMatches()
-        all[team.id] = match
-        if let data = try? JSONEncoder().encode(all) { defaults.set(data, forKey: matchesKey) }
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-
-    private static func loadMatches() -> [String: TeamMatch] {
-        guard let data = defaults.data(forKey: matchesKey),
-              let all = try? JSONDecoder().decode([String: TeamMatch].self, from: data) else { return [:] }
-        return all
-    }
+    static func lastUpdated(for team: Team) -> Date? { MatchCache.feed(for: team.id)?.fetchedAt }
+    static func lastError(for team: Team) -> String? { MatchCache.feed(for: team.id)?.lastError }
 }
 
 // MARK: - Shared view pieces

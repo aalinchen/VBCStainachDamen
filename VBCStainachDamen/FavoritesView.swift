@@ -3,21 +3,15 @@ import SwiftUI
 struct FavoritesView: View {
     @State private var favorites: [Team] = FavoritesStore.loadTeams()
     @State private var query = ""
+    @State private var gender: TeamGender = .all
+    @State private var refreshing = false
+    @State private var statusTick = 0
 
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var results: [Team] {
-        let all = FavoritesStore.catalog()
-        guard !trimmedQuery.isEmpty else { return all }
-        return all.filter {
-            $0.name.localizedCaseInsensitiveContains(trimmedQuery) ||
-            $0.league.localizedCaseInsensitiveContains(trimmedQuery)
-        }
-    }
-
-    private var canAddCustom: Bool {
-        !trimmedQuery.isEmpty && !FavoritesStore.catalog().contains {
-            $0.name.compare(trimmedQuery, options: .caseInsensitive) == .orderedSame
+        TeamService.search(trimmedQuery, gender: gender).filter { team in
+            !favorites.contains { $0.id == team.id }
         }
     }
 
@@ -25,18 +19,12 @@ struct FavoritesView: View {
         List {
             Section("Meine Favoriten") {
                 if favorites.isEmpty {
-                    Text("Noch keine Favoriten. Suche unten nach einem Team und tippe auf das Herz.")
+                    Text("Noch keine Favoriten. Suche unten nach einem Team oder durchsuche eine Liga.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 ForEach(favorites) { team in
-                    HStack(spacing: 12) {
-                        TeamBadge(team: team)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(team.name).font(.headline)
-                            Text(team.league).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+                    favoriteRow(team)
                 }
                 .onMove { source, destination in
                     favorites.move(fromOffsets: source, toOffset: destination)
@@ -49,34 +37,49 @@ struct FavoritesView: View {
             }
 
             Section("Teams suchen") {
-                ForEach(results) { team in
-                    Button { toggle(team) } label: {
-                        HStack(spacing: 12) {
-                            TeamBadge(team: team)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(team.name).font(.headline).foregroundStyle(Theme.ink)
-                                Text(team.league).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: isFavorite(team) ? "heart.fill" : "heart")
-                                .foregroundStyle(Theme.pink)
-                        }
+                Picker("Mannschaft", selection: $gender) {
+                    ForEach(TeamGender.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                ForEach(results.prefix(40)) { team in
+                    Button { toggle(team) } label: { teamLabel(team, trailing: "heart") }
+                }
+                if results.isEmpty {
+                    Text(TeamIndexStore.isEmpty
+                         ? "Die Teamliste wird aus den Ligen auf volleynet.at aufgebaut. Öffne „Ligen durchsuchen“."
+                         : "Kein Team gefunden. Ligen durchsuchen zeigt weitere Teams.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                NavigationLink {
+                    LeagueListView(favorites: $favorites, gender: gender)
+                } label: {
+                    Label("Ligen durchsuchen", systemImage: "list.bullet.rectangle")
+                }
+            }
+
+            Section("Datenquelle") {
+                Button {
+                    Task { await refresh(force: true) }
+                } label: {
+                    HStack {
+                        Label("Jetzt aktualisieren", systemImage: "arrow.clockwise")
+                        if refreshing { Spacer(); ProgressView() }
                     }
                 }
-                if canAddCustom {
-                    Button {
-                        let team = FavoritesStore.addCustomTeam(name: trimmedQuery)
-                        toggle(team)
-                        query = ""
-                    } label: {
-                        Label("„\(trimmedQuery)“ als Team hinzufügen", systemImage: "plus.circle.fill")
-                    }
+                .disabled(refreshing)
+                NavigationLink {
+                    DataSourceView()
+                } label: {
+                    Label("Datenquelle prüfen", systemImage: "stethoscope")
                 }
-                Text("Eine automatische Suche in allen österreichischen Teams folgt, sobald die ÖVV-Datenquelle angebunden ist.")
+                Text("Daten: öffentliche Seiten von volleynet.at (ÖVV). Der Abruf erfolgt höchstens alle 10–30 Minuten.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
         }
+        .id(statusTick)
         .scrollContentBackground(.hidden)
         .background(Theme.backgroundGradient.ignoresSafeArea())
         .searchable(text: $query, prompt: "Team suchen")
@@ -84,17 +87,146 @@ struct FavoritesView: View {
         .toolbar(.visible, for: .navigationBar)
         .toolbar { EditButton() }
         .tint(Theme.pink)
+        .refreshable { await refresh(force: true) }
+        .task {
+            if TeamIndexStore.isEmpty, let first = favorites.first { await TeamService.seedIndex(from: first) }
+            await refresh(force: false)
+        }
     }
 
-    private func isFavorite(_ team: Team) -> Bool {
-        favorites.contains { $0.id == team.id }
+    // Rows ------------------------------------------------------------------------
+
+    private func teamLabel(_ team: Team, trailing: String?) -> some View {
+        HStack(spacing: 12) {
+            TeamBadge(team: team)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(team.name).font(.headline).foregroundStyle(Theme.ink)
+                Text(team.league).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if let trailing { Image(systemName: trailing).foregroundStyle(Theme.pink) }
+        }
     }
+
+    private func favoriteRow(_ team: Team) -> some View {
+        HStack(spacing: 12) {
+            TeamBadge(team: team)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(team.name).font(.headline)
+                if let match = FavoritesStore.match(for: team) {
+                    Text("\(match.statusTitle): \(match.isHome ? "vs." : "@") \(match.opponent) · \(match.dateText) · \(match.timeText)")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                } else if let error = FavoritesStore.lastError(for: team) {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                } else {
+                    Text("Spieldaten werden geladen …").font(.caption).foregroundStyle(.secondary)
+                }
+                if let updated = FavoritesStore.lastUpdated(for: team) {
+                    Text("Aktualisiert \(updated.formatted(.dateTime.day().month(.defaultDigits).hour().minute()))"
+                         + (FavoritesStore.lastError(for: team) == nil ? "" : " · letzter Abruf fehlgeschlagen"))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // Actions ---------------------------------------------------------------------
+
+    private func toggle(_ team: Team) {
+        if let index = favorites.firstIndex(where: { $0.id == team.id }) {
+            favorites.remove(at: index)
+            FavoritesStore.saveTeams(favorites)
+        } else {
+            favorites.append(team)
+            FavoritesStore.saveTeams(favorites)
+            Task {
+                await MatchService.refresh(team, force: true)
+                statusTick += 1
+            }
+        }
+    }
+
+    private func refresh(force: Bool) async {
+        refreshing = true
+        await MatchService.refreshFavorites(force: force)
+        refreshing = false
+        statusTick += 1
+    }
+}
+
+// MARK: - Browse leagues
+
+struct LeagueListView: View {
+    @Binding var favorites: [Team]
+    let gender: TeamGender
+
+    private var leagues: [LeagueInfo] {
+        LeagueCatalog.all.filter { gender == .all || $0.gender == gender }
+    }
+
+    var body: some View {
+        List(leagues) { league in
+            NavigationLink {
+                LeagueTeamsView(league: league, favorites: $favorites)
+            } label: {
+                Text(league.name)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .navigationTitle("Ligen")
+        .toolbar(.visible, for: .navigationBar)
+    }
+}
+
+struct LeagueTeamsView: View {
+    let league: LeagueInfo
+    @Binding var favorites: [Team]
+    @State private var teams: [Team] = []
+    @State private var loading = true
+    @State private var error: String?
+
+    var body: some View {
+        List {
+            if loading {
+                HStack { ProgressView(); Text("Lade Teams …") }
+            } else if let error {
+                Text(error).font(.footnote).foregroundStyle(.red)
+            } else if teams.isEmpty {
+                Text("Auf der Seite dieser Liga wurden keine Teams gefunden. Bitte unter „Datenquelle prüfen“ melden.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            ForEach(teams) { team in
+                Button { toggle(team) } label: {
+                    HStack(spacing: 12) {
+                        TeamBadge(team: team)
+                        Text(team.name).font(.headline).foregroundStyle(Theme.ink)
+                        Spacer()
+                        Image(systemName: isFavorite(team) ? "heart.fill" : "heart").foregroundStyle(Theme.pink)
+                    }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .navigationTitle(league.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .task {
+            do { teams = try await TeamService.teams(in: league) }
+            catch { self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+            loading = false
+        }
+    }
+
+    private func isFavorite(_ team: Team) -> Bool { favorites.contains { $0.id == team.id } }
 
     private func toggle(_ team: Team) {
         if let index = favorites.firstIndex(where: { $0.id == team.id }) {
             favorites.remove(at: index)
         } else {
             favorites.append(team)
+            Task { await MatchService.refresh(team, force: true) }
         }
         FavoritesStore.saveTeams(favorites)
     }

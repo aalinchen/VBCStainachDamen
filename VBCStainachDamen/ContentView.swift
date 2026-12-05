@@ -58,6 +58,10 @@ struct ContentView: View {
                 .presentationDetents([.medium, .large])
             }
             .onAppear { match = MatchStorage.load() }
+            .task {
+                await MatchService.refreshFavorites()
+                match = MatchStorage.load()
+            }
         }
         .tint(pink)
     }
