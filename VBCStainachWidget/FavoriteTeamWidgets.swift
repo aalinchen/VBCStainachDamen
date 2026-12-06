@@ -37,21 +37,23 @@ struct TeamEntity: AppEntity {
 
     var id: String
     var name: String
+    var league: String = ""
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(name)")
+        DisplayRepresentation(title: "\(name)", subtitle: "\(league)")
     }
 }
 
+/// Any known team can be chosen, not only favourites.
 struct TeamEntityQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [TeamEntity] {
-        FavoritesStore.loadTeams()
+        ClubDirectoryService.selectableTeams()
             .filter { identifiers.contains($0.id) }
-            .map { TeamEntity(id: $0.id, name: $0.name) }
+            .map { TeamEntity(id: $0.id, name: $0.name, league: $0.league) }
     }
 
     func suggestedEntities() async throws -> [TeamEntity] {
-        FavoritesStore.loadTeams().map { TeamEntity(id: $0.id, name: $0.name) }
+        ClubDirectoryService.selectableTeams().map { TeamEntity(id: $0.id, name: $0.name, league: $0.league) }
     }
 }
 
@@ -67,26 +69,21 @@ struct ClubEntity: AppEntity {
     }
 }
 
-/// Offers the clubs of the user's favourite teams.
+/// Offers every club of the directory.
 struct ClubEntityQuery: EntityQuery {
-    private func favouriteClubs() -> [ClubEntity] {
-        let ids = Set(FavoritesStore.loadTeams().compactMap { $0.clubID })
-        return ClubDirectoryStore.all()
-            .filter { ids.contains($0.id) }
+    func entities(for identifiers: [String]) async throws -> [ClubEntity] {
+        ClubDirectoryStore.all()
+            .filter { identifiers.contains($0.id) }
             .map { ClubEntity(id: $0.id, name: $0.name) }
     }
 
-    func entities(for identifiers: [String]) async throws -> [ClubEntity] {
-        favouriteClubs().filter { identifiers.contains($0.id) }
-    }
-
     func suggestedEntities() async throws -> [ClubEntity] {
-        favouriteClubs()
+        ClubDirectoryStore.all().map { ClubEntity(id: $0.id, name: $0.name) }
     }
 }
 
 enum WidgetScope: String, AppEnum {
-    case favorites, team, club
+    case club, team, favorites
 
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Anzeige")
     static let caseDisplayRepresentations: [WidgetScope: DisplayRepresentation] = [
@@ -150,9 +147,9 @@ enum LayoutChoice: String, AppEnum {
 /// Per-widget-instance configuration (Home Screen and Lock Screen).
 struct SelectTeamIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Widget einrichten"
-    static let description: IntentDescription? = IntentDescription("Team, Verein oder alle Favoriten sowie Design wählen.")
+    static let description: IntentDescription? = IntentDescription("Wähle einen Verein (oder ein Team oder deine Favoriten) und das Design.")
 
-    @Parameter(title: "Anzeige", default: WidgetScope.favorites)
+    @Parameter(title: "Anzeige", default: WidgetScope.club)
     var scope: WidgetScope
 
     @Parameter(title: "Team")
@@ -182,7 +179,7 @@ struct SelectTeamIntent: WidgetConfigurationIntent {
 }
 
 struct WidgetConfig {
-    var scope: WidgetScope = .favorites
+    var scope: WidgetScope = .club
     var teamID: String? = nil
     var clubID: String? = nil
     var theme: ThemeChoice = .appDefault
@@ -209,8 +206,10 @@ struct TeamEntry: TimelineEntry {
     var glass: Bool = true
     /// Club whose favourites the switch buttons step through ("" = all favourites).
     var switchClubID: String = ""
+    /// Shown when the widget has no team yet: what the user has to choose.
+    var setupHint: String? = nil
 
-    static let sample = TeamEntry(date: .now, team: .vbcStainach, position: 1, total: 2, match: .sample,
+    static let sample = TeamEntry(date: .now, team: .sample, position: 1, total: 2, match: .sample,
                                   lastUpdated: .now)
 }
 
@@ -223,28 +222,36 @@ enum TeamEntryBuilder {
         let clubID: String
     }
 
-    /// One team, one club's favourites, or all favourites, depending on the widget configuration.
+    /// One team, one club's teams, or all favourites. There is no fallback team: without a choice the widget asks for one.
     static func resolve(_ config: WidgetConfig) -> Resolved? {
-        let all = FavoritesStore.loadTeams()
-        guard !all.isEmpty else { return nil }
         switch config.scope {
         case .team:
-            if let id = config.teamID, let index = all.firstIndex(where: { $0.id == id }) {
-                return Resolved(team: all[index], position: index + 1, total: all.count, pinned: true, clubID: "")
-            }
+            guard let id = config.teamID,
+                  let team = ClubDirectoryService.selectableTeams().first(where: { $0.id == id }) else { return nil }
+            return Resolved(team: team, position: 1, total: 1, pinned: true, clubID: "")
         case .club:
-            if let clubID = config.clubID {
-                let subset = all.filter { $0.clubID == clubID }
-                if !subset.isEmpty {
-                    let index = subset.firstIndex { $0.id == FavoritesStore.selectedID } ?? 0
-                    return Resolved(team: subset[index], position: index + 1, total: subset.count, pinned: false, clubID: clubID)
-                }
-            }
+            guard let clubID = config.clubID else { return nil }
+            let subset = ClubDirectoryService.teams(ofClubID: clubID)
+            guard !subset.isEmpty else { return nil }
+            let index = subset.firstIndex { $0.id == FavoritesStore.selectedID } ?? 0
+            return Resolved(team: subset[index], position: index + 1, total: subset.count, pinned: false, clubID: clubID)
         case .favorites:
-            break
+            let favourites = FavoritesStore.loadTeams()
+            guard !favourites.isEmpty else { return nil }
+            let index = FavoritesStore.selectedIndex()
+            return Resolved(team: favourites[index], position: index + 1, total: favourites.count, pinned: false, clubID: "")
         }
-        let index = FavoritesStore.selectedIndex()
-        return Resolved(team: all[index], position: index + 1, total: all.count, pinned: false, clubID: "")
+    }
+
+    static func setupHint(for config: WidgetConfig) -> String {
+        switch config.scope {
+        case .club:
+            return config.clubID == nil
+                ? "Widget lange drücken → „Widget bearbeiten“ → Verein wählen."
+                : "Für diesen Verein sind noch keine Teams geladen. In der App „Vereine“ synchronisieren."
+        case .team: return "Widget lange drücken → „Widget bearbeiten“ → Team wählen."
+        case .favorites: return "Wähle zuerst Favoriten in der App."
+        }
     }
 
     private static func scheme(for choice: AppearanceChoice, global: ThemeSettings) -> ColorScheme? {
@@ -279,7 +286,8 @@ enum TeamEntryBuilder {
 
         guard let r = resolve(config) else {
             return TeamEntry(date: date, team: nil, position: 0, total: 0, match: nil, appearance: appearance,
-                             themeID: themeID, forcedScheme: forced, glass: useGlass)
+                             themeID: themeID, forcedScheme: forced, glass: useGlass,
+                             setupHint: setupHint(for: config))
         }
         return TeamEntry(date: date, team: r.team, position: r.position, total: r.total,
                          match: FavoritesStore.match(for: r.team), isPinned: r.pinned, appearance: appearance,
@@ -534,7 +542,7 @@ struct TeamWidgetView: View {
                 case .upcoming: Text("\(entry.team?.initials ?? "") vs. \(match.opponent) · \(match.dateText)")
                 }
             } else {
-                Text("\(entry.team?.name ?? "Keine Favoriten") · keine Spieldaten")
+                Text("\(entry.team?.name ?? "VolleyPulse") · kein Team gewählt")
             }
         } icon: {
             Image(systemName: "volleyball.fill")
@@ -683,10 +691,10 @@ struct TeamWidgetView: View {
                 }
                 Text(team.name).font(.footnote.weight(.bold)).lineLimit(1)
             } else {
-                Text("Keine Favoriten").font(.caption.weight(.bold))
+                Text("VolleyPulse").font(.caption.weight(.bold))
             }
             Spacer(minLength: 4)
-            if entry.total > 0 {
+            if entry.total > 1 {
                 Text("\(entry.position)/\(entry.total)")
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                     .foregroundStyle(softText)
@@ -732,7 +740,7 @@ struct TeamWidgetView: View {
     }
 
     private var emptyMessage: String {
-        if entry.team == nil { return "Öffne die App und wähle Favoriten." }
+        if entry.team == nil { return entry.setupHint ?? "Verein im Widget wählen." }
         if entry.lastError != nil, entry.lastUpdated == nil { return "Keine Verbindung zu volleynet.at." }
         if entry.lastUpdated == nil { return "Spieldaten werden geladen …" }
         return "Kein weiteres Spiel geplant."

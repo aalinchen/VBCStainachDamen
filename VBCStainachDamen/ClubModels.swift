@@ -163,6 +163,18 @@ enum ClubDirectoryService {
         TeamIndexStore.all().filter { $0.clubID == club.id && (gender == .all || $0.gender == gender) }
     }
 
+    /// Every team a widget may show: favourites plus everything in the team index.
+    static func selectableTeams() -> [Team] {
+        var seen = Set<String>()
+        return (FavoritesStore.loadTeams() + TeamIndexStore.all())
+            .filter { seen.insert($0.id).inserted }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    static func teams(ofClubID id: String) -> [Team] {
+        selectableTeams().filter { $0.clubID == id }
+    }
+
     static func club(withID id: String) -> Club? {
         ClubDirectoryStore.all().first { $0.id == id }
     }

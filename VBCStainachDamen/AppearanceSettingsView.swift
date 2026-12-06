@@ -38,16 +38,16 @@ struct AppearanceSettingsView: View {
             header("Vorschau")
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    TeamBadge(team: .vbcStainach, size: 30)
-                    Text("VBC Stainach").font(.subheadline.weight(.bold))
+                    TeamBadge(team: .sample, size: 30)
+                    Text("Mein Team").font(.subheadline.weight(.bold))
                     Spacer()
                     Text("1/2").font(.caption2.weight(.bold)).foregroundStyle(palette.textSecondary)
                 }
                 Text("NÄCHSTES SPIEL")
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(palette.accent)
-                Text("vs. UVC Graz 5").font(.headline)
-                Label("BORG Monsberger, Graz", systemImage: "mappin.and.ellipse")
+                Text("vs. Beispiel-Team").font(.headline)
+                Label("Beispielhalle", systemImage: "mappin.and.ellipse")
                     .font(.caption).foregroundStyle(palette.textSecondary)
                 HStack {
                     Text("Sa., 9. Jan. · 15:00").font(.subheadline.weight(.semibold))

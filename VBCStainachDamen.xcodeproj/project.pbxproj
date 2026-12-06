@@ -127,6 +127,12 @@ isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataProvide
 		000000000000000000000053 = {
 isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClubDirectoryView.swift; sourceTree = "<group>";
 		};
+		000000000000000000000061 = {
+isa = PBXBuildFile; fileRef = 000000000000000000000060;
+		};
+		000000000000000000000060 = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>";
+		};
 		000000000000000000000008 = {
 isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VBCStainachDamenApp.swift; sourceTree = "<group>";
 		};
@@ -173,6 +179,7 @@ isa = PBXGroup; children = (
 			000000000000000000000051,
 			000000000000000000000052,
 			000000000000000000000053,
+			000000000000000000000060,
 		); path = VBCStainachDamen; sourceTree = "<group>";
 		};
 		000000000000000000000011 = {
@@ -213,6 +220,7 @@ isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 			000000000000000000000056,
 			000000000000000000000058,
 			00000000000000000000005A,
+			000000000000000000000061,
 		); runOnlyForDeploymentPostprocessing = 0;
 		};
 		000000000000000000000014 = {

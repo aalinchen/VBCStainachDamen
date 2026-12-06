@@ -35,8 +35,11 @@ struct Team: Codable, Hashable, Identifiable {
         clubID: "club-vbc-stainach"
     )
 
-    /// Initial favourite. All other teams come from volleynet.at (see TeamService).
+    /// Seed for the search index only (not a favourite). All other teams come from volleynet.at (see TeamService).
     static let builtIn: [Team] = [.vbcStainach]
+
+    /// Neutral team for previews and placeholders.
+    static let sample = Team(id: "sample", name: "Mein Team", league: "Beispiel-Liga", volleynetTeamID: nil)
 }
 
 // MARK: - Match
@@ -113,7 +116,7 @@ struct TeamMatch: Codable, Hashable {
     }
 
     static let sample = TeamMatch(
-        teamID: Team.vbcStainach.id,
+        teamID: "sample",
         opponent: "Beispiel-Team",
         date: Date.now.addingTimeInterval(3 * 24 * 3600),
         venue: "Beispielhalle (Vorschau)",
@@ -147,7 +150,7 @@ enum FavoritesStore {
                 return migrated
             }
         }
-        return [.vbcStainach] // first launch: keep the original single-team behaviour
+        return [] // first launch: the user chooses clubs and teams
     }
 
     static func saveTeams(_ teams: [Team]) {
@@ -178,7 +181,7 @@ enum FavoritesStore {
     /// Steps through all favourites, or only through the favourites of one club (`clubID`).
     static func moveSelection(by step: Int, clubID: String? = nil) {
         let all = loadTeams()
-        let teams = clubID.map { id in all.filter { $0.clubID == id } } ?? all
+        let teams = clubID.map { ClubDirectoryService.teams(ofClubID: $0) } ?? all
         guard teams.count > 1 else { return }
         let selectedID = defaults.string(forKey: selectedKey)
         let current = teams.firstIndex { $0.id == selectedID } ?? 0

@@ -16,15 +16,11 @@ struct ContentView: View {
     private var ink: Color { palette.text }
 
     var body: some View {
-        NavigationStack {
             ZStack {
                 ThemedBackground()
 
                 ScrollView {
                     VStack(spacing: 18) {
-                        header
-                        favoritesLink
-                        appearanceLink
                         clubSectionLabel
                         liveActivityHint
                         nextMatchCard
@@ -36,7 +32,9 @@ struct ContentView: View {
                     .padding()
                 }
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("Live-Erfassung")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .sheet(isPresented: $showingEdit) {
                 EditMatchView(match: match) { updated in
                     match = updated
@@ -66,7 +64,6 @@ struct ContentView: View {
                 await MatchService.refreshFavorites()
                 match = MatchStorage.load()
             }
-        }
         .tint(pink)
     }
 

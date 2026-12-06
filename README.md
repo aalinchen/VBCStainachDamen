@@ -129,3 +129,12 @@ Please send the HTTP status and response preview (remove any personal informatio
 ## Step 13
 - Widget kinds renamed (VolleyPulseTeams, VolleyPulseLockScreen) so iOS creates fresh widget instances instead of reusing
   stale configurations from earlier builds. Network time limit in widgets reduced to 5 s.
+
+## Step 15: neutral start, explicit widget choice
+- New start screen (HomeView): no club is assumed. First launch asks for a club or team; afterwards "Meine Teams" with fixtures,
+  results and a team detail view. The old VBC screen is now "Live-Erfassung (manuell)" inside the VBC team detail.
+- No default favourite any more. VBC Stainach is only a seed for the search index.
+- Widgets: the default is "Ein Verein" with no club preselected; the widget shows "Widget bearbeiten → Verein wählen" until a club
+  (or team, or favourites) is chosen. Clubs and teams come from the whole directory, not only from favourites.
+  Widgets of one club cycle through that club's teams with the arrow buttons.
+- "VolleyPulse (einfach)" (no configuration) was removed from the widget list because it cannot ask for a club.

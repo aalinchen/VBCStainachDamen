@@ -14,7 +14,7 @@ struct LockScreenLiveActivityView: View {
 
     private var palette: ThemePalette { ThemeCatalog.palette(ThemeStore.load().themeID, dark: scheme == .dark) }
     private var state: MatchActivityAttributes.ContentState { context.state }
-    private var ownName: String { context.attributes.teamName ?? "VBC Stainach" }
+    private var ownName: String { context.attributes.teamName ?? "Team" }
     private var status: String { state.status ?? (state.isLive ? "live" : "upcoming") }
 
     var body: some View {
@@ -104,7 +104,7 @@ struct VBCStainachLiveActivity: Widget {
                 .activitySystemActionForegroundColor(Color.primary)
         } dynamicIsland: { context in
             let accent = ThemeCatalog.palette(ThemeStore.load().themeID, dark: true).primary
-            let own = context.attributes.teamName ?? "VBC Stainach"
+            let own = context.attributes.teamName ?? "Team"
             let ownInitials = Team(id: "", name: own, league: "", volleynetTeamID: nil).initials
             let oppInitials = Team(id: "", name: context.attributes.opponent, league: "", volleynetTeamID: nil).initials
             let status = context.state.status ?? (context.state.isLive ? "live" : "upcoming")
@@ -173,7 +173,6 @@ struct VBCStainachLiveActivity: Widget {
 struct VBCStainachWidgetBundle: WidgetBundle {
     var body: some Widget {
         FavoriteTeamsWidget()
-        SimpleTeamsWidget()
         TeamLockScreenWidget()
         VBCStainachLiveActivity()
     }
