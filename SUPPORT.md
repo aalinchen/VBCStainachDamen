@@ -23,3 +23,6 @@ Directory entries are not support claims. A club counts as supported only after 
 ## Adding another source or club
 Implement `VolleyballDataProvider` (DataProvider.swift) and register it in `DataProviders.all`; add clubs as data in
 `ClubManifest.json` string (ClubModels.swift).
+
+## Live scores
+No verified live source. VolleyStation: only marketing material is public; see Experimental/VolleyStation/README.md.

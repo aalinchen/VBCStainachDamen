@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var match = MatchStorage.load()
     @State private var showingEdit = false
     @State private var activityMessage: String?
+    @State private var activitiesEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
     @State private var probeReport: LiveTickerProbeReport?
     @State private var probeError: String?
     @State private var isTestingTicker = false
@@ -25,6 +26,7 @@ struct ContentView: View {
                         favoritesLink
                         appearanceLink
                         clubSectionLabel
+                        liveActivityHint
                         nextMatchCard
                         liveScoreCard
                         dataConnectionCard
@@ -55,6 +57,11 @@ struct ContentView: View {
                 .presentationDetents([.medium, .large])
             }
             .onAppear { match = MatchStorage.load() }
+            .task {
+                for await enabled in ActivityAuthorizationInfo().activityEnablementUpdates {
+                    activitiesEnabled = enabled
+                }
+            }
             .task {
                 await MatchService.refreshFavorites()
                 match = MatchStorage.load()
@@ -138,6 +145,26 @@ struct ContentView: View {
             .glassCard()
         }
         .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private var liveActivityHint: some View {
+        if !activitiesEnabled {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Live Activities sind ausgeschaltet", systemImage: "exclamationmark.circle")
+                    .font(.subheadline.weight(.semibold))
+                Text("Aktiviere sie unter Einstellungen → VolleyPulse → Live Activities, damit der Spielstand auf dem Sperrbildschirm erscheint.")
+                    .font(.caption)
+                    .foregroundStyle(palette.textSecondary)
+                Button("Einstellungen öffnen") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .font(.caption.weight(.semibold))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: 18)
+        }
     }
 
     private var clubSectionLabel: some View {

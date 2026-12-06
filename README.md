@@ -107,3 +107,10 @@ Please send the HTTP status and response preview (remove any personal informatio
 ## VolleyPulse (steps 7+)
 - Display name "VolleyPulse" (bundle ID, targets and Codemagic names unchanged). Club/team/competition models, club directory,
   provider protocol, six themes with light/dark, glass toggle, per-widget team/club/theme/appearance/glass/layout. See SUPPORT.md.
+
+## Live Activity (step 10)
+- Cause of the black Lock Screen card: `activityBackgroundTint(nil)`. On iOS 17 and later, nil renders solid black instead of
+  a system material (reported by developers; the code change before had a pink tint). Now `Color.clear`, adaptive
+  foreground styles and a faint top highlight. Not verified on a device.
+- Dynamic Island: compact leading/trailing, minimal and expanded. Permission hint with a Settings shortcut.
+- VolleyStation research and skeleton: Experimental/VolleyStation (not compiled).

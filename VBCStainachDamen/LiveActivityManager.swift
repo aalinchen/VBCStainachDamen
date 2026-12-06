@@ -12,7 +12,8 @@ enum LiveActivityManager {
             opponent: match.opponent,
             matchDate: match.date,
             matchID: match.matchID,
-            isHome: match.isHome
+            isHome: match.isHome,
+            teamName: match.vbcTeamName
         )
         let content = ActivityContent(state: makeState(from: match), staleDate: Date.now.addingTimeInterval(30 * 60))
 
@@ -49,6 +50,15 @@ enum LiveActivityManager {
         }
     }
 
+    /// False when the user has switched Live Activities off for VolleyPulse (Settings → VolleyPulse) or globally.
+    static var areActivitiesEnabled: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
+
+    private static func status(for match: VolleyballMatch) -> String {
+        if match.isLive { return "live" }
+        if match.vbcSets + match.opponentSets > 0 { return "finished" }
+        return "upcoming"
+    }
+
     private static func makeState(from match: VolleyballMatch) -> MatchActivityAttributes.ContentState {
         MatchActivityAttributes.ContentState(
             vbcSets: match.vbcSets,
@@ -57,7 +67,8 @@ enum LiveActivityManager {
             vbcPoints: match.vbcPoints,
             opponentPoints: match.opponentPoints,
             isLive: match.isLive,
-            updatedAt: .now
+            updatedAt: .now,
+            status: status(for: match)
         )
     }
 }
@@ -66,6 +77,6 @@ enum LiveActivityManagerError: LocalizedError {
     case activitiesDisabled
 
     var errorDescription: String? {
-        "Live Activities sind in den iPhone-Einstellungen deaktiviert."
+        "Live Activities sind deaktiviert. Einschalten unter Einstellungen → VolleyPulse → Live Activities (und unter Einstellungen → Face ID & Code → Im Sperrzustand → Live Activities)."
     }
 }

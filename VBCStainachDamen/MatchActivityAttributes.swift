@@ -10,10 +10,16 @@ struct MatchActivityAttributes: ActivityAttributes {
         var opponentPoints: Int
         var isLive: Bool
         var updatedAt: Date
+        /// "upcoming", "live" or "finished". nil in states created by older app versions.
+        var status: String? = nil
+        /// Finished sets as [own, opponent] points; optional so a future server push can fill it.
+        var completedSets: [[Int]]? = nil
     }
 
     var opponent: String
     var matchDate: Date
     var matchID: String
     var isHome: Bool
+    /// Name of the followed team; nil in activities started by older app versions.
+    var teamName: String? = nil
 }
