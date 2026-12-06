@@ -416,9 +416,28 @@ struct TeamWidgetView: View {
     }
     private var density: InfoDensity { appearance.density }
 
+    // Contrast on a transparent surface: adaptive system colours, a soft halo that follows the colour scheme, and a
+    // gentle vertical sheen on the scores. The container background is untouched (see WidgetBackground).
+    private var softText: Color { Color.primary.opacity(0.78) }
+    private var textHalo: Color {
+        guard renderingMode == .fullColor else { return .clear }
+        return scheme == .dark ? Color.black.opacity(0.35) : Color.white.opacity(0.5)
+    }
+    private var scoreStyle: AnyShapeStyle {
+        guard renderingMode == .fullColor else { return AnyShapeStyle(Color.primary) }
+        return AnyShapeStyle(LinearGradient(colors: [Color.primary, Color.primary.opacity(0.78)],
+                                            startPoint: .top, endPoint: .bottom))
+    }
+    private var glassDivider: some View {
+        LinearGradient(colors: [Color.primary.opacity(0), Color.primary.opacity(0.3), Color.primary.opacity(0)],
+                       startPoint: .leading, endPoint: .trailing)
+            .frame(height: 0.75)
+    }
+
     var body: some View {
         content
             .fontDesign(appearance.fontDesign.design)
+            .shadow(color: textHalo, radius: 2, x: 0, y: 0.5)
             .unredacted() // never fall back to grey skeleton lines
             .environment(\.colorScheme, scheme)
             .containerBackground(for: .widget) {
@@ -496,7 +515,7 @@ struct TeamWidgetView: View {
                         .font(.system(size: 12, weight: .semibold)).lineLimit(1)
                     if density != .compact {
                         Text("\(match.dateText) · \(match.timeText)")
-                            .font(.system(size: 10)).foregroundStyle(.secondary)
+                            .font(.system(size: 10)).foregroundStyle(softText)
                     }
                 }
             } else {
@@ -531,17 +550,18 @@ struct TeamWidgetView: View {
             if let match = entry.match {
                 statusLabel(match, size: 10)
                 Text("vs. \(match.opponent)")
-                    .font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                    .font(.system(size: 14, weight: .bold)).lineLimit(2)
                 if match.status == .live || match.status == .finished {
                     Text(match.setsText)
-                        .font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 26, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(scoreStyle)
                         .widgetAccentable()
                 } else {
                     Text("\(match.dateText) · \(match.timeText)")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: 12, weight: .semibold))
                 }
                 if density == .detailed {
-                    Text(match.venue).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                    Text(match.venue).font(.system(size: 10)).foregroundStyle(softText).lineLimit(1)
                 }
             } else {
                 emptyState
@@ -559,13 +579,13 @@ struct TeamWidgetView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         statusLabel(match, size: 11)
                         Text("vs. \(match.opponent)")
-                            .font(.headline).lineLimit(1)
+                            .font(.title3.weight(.bold)).lineLimit(1)
                         if density != .compact {
                             Label(match.venue, systemImage: "mappin.and.ellipse")
-                                .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                .font(.caption2).foregroundStyle(softText).lineLimit(1)
                         }
                         if density == .detailed, !match.competition.isEmpty {
-                            Text(match.competition).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(match.competition).font(.system(size: 9)).foregroundStyle(softText).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 6)
@@ -591,17 +611,18 @@ struct TeamWidgetView: View {
                             if appearance.showLogos {
                                 TeamBadge(team: team, size: 48, tint: palette.accent, filled: false).widgetAccentable()
                             }
-                            Text(team.name).font(.caption.weight(.bold)).lineLimit(1)
+                            Text(team.name).font(.footnote.weight(.bold)).lineLimit(1)
                         }
                     }
                     Spacer()
                     VStack(spacing: 4) {
                         statusLabel(match, size: 12)
                         if match.status == .upcoming || match.status == .postponed {
-                            Text("VS").font(.title.bold()).foregroundStyle(.secondary)
+                            Text("VS").font(.title.bold()).foregroundStyle(softText)
                         } else {
                             Text(match.setsText)
-                                .font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
+                                .font(.system(size: 40, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(scoreStyle)
                                 .widgetAccentable()
                         }
                     }
@@ -611,20 +632,20 @@ struct TeamWidgetView: View {
                             TeamBadge(team: Team(id: "", name: match.opponent, league: "", volleynetTeamID: nil),
                                       size: 48, tint: .secondary, filled: false)
                         }
-                        Text(match.opponent).font(.caption.weight(.bold)).lineLimit(2)
+                        Text(match.opponent).font(.footnote.weight(.bold)).lineLimit(2)
                             .multilineTextAlignment(.center)
                     }
                 }
-                Divider()
+                glassDivider
                 HStack {
                     Label(match.dateText, systemImage: "calendar")
                     Spacer()
                     Label(match.timeText, systemImage: "clock")
                 }
-                .font(.subheadline.weight(.medium))
+                .font(.callout.weight(.semibold))
                 if density != .compact {
                     Label(match.venue, systemImage: "mappin.and.ellipse")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        .font(.caption).foregroundStyle(softText).lineLimit(2)
                 }
                 if match.status == .live {
                     HStack {
@@ -637,10 +658,10 @@ struct TeamWidgetView: View {
                 }
                 if density != .compact, !match.setScores.isEmpty {
                     Text("Sätze: \(match.setScoresText)")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).foregroundStyle(softText)
                 }
                 if density != .compact, !match.competition.isEmpty {
-                    Text(match.competition).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Text(match.competition).font(.caption2).foregroundStyle(softText).lineLimit(1)
                 }
             } else {
                 emptyState
@@ -660,7 +681,7 @@ struct TeamWidgetView: View {
                 if appearance.showLogos {
                     TeamBadge(team: team, size: 24, tint: palette.accent, filled: false).widgetAccentable()
                 }
-                Text(team.name).font(.caption.weight(.bold)).lineLimit(1)
+                Text(team.name).font(.footnote.weight(.bold)).lineLimit(1)
             } else {
                 Text("Keine Favoriten").font(.caption.weight(.bold))
             }
@@ -668,7 +689,7 @@ struct TeamWidgetView: View {
             if entry.total > 0 {
                 Text("\(entry.position)/\(entry.total)")
                     .font(.system(size: 10, weight: .bold).monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(softText)
             }
         }
     }
@@ -685,28 +706,29 @@ struct TeamWidgetView: View {
         if match.status == .live || match.status == .finished {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(match.setsText)
-                    .font(.system(size: 26, weight: .bold, design: .rounded)).monospacedDigit()
+                    .font(.system(size: 30, weight: .heavy, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(scoreStyle)
                     .widgetAccentable()
                 if match.status == .live {
-                    Text(match.pointsText).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(match.pointsText).font(.caption.monospacedDigit()).foregroundStyle(softText)
                 } else if density == .detailed, !match.setScores.isEmpty {
-                    Text(match.setScoresText).font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(match.setScoresText).font(.caption2.monospacedDigit()).foregroundStyle(softText)
                 }
             }
         } else {
             VStack(alignment: .trailing, spacing: 2) {
-                Text(match.dateText).font(.subheadline.weight(.semibold))
-                Text(match.timeText).font(.caption).foregroundStyle(.secondary)
+                Text(match.dateText).font(.callout.weight(.bold))
+                Text(match.timeText).font(.footnote.weight(.semibold)).foregroundStyle(softText)
                 if match.date > entry.date {
                     Text(match.date, style: .relative)
-                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.caption2).foregroundStyle(softText).lineLimit(1)
                 }
             }
         }
     }
 
     private var emptyState: some View {
-        Text(emptyMessage).font(.caption).foregroundStyle(.secondary)
+        Text(emptyMessage).font(.caption).foregroundStyle(softText)
     }
 
     private var emptyMessage: String {
@@ -721,7 +743,7 @@ struct TeamWidgetView: View {
         if density != .compact, entry.team != nil, entry.lastUpdated != nil || entry.lastError != nil {
             let stamp = entry.lastUpdated.map { "Stand \($0.formatted(.dateTime.day().month(.defaultDigits).hour().minute()))" }
             Text([stamp, entry.lastError == nil ? nil : "offline"].compactMap { $0 }.joined(separator: " · "))
-                .font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+                .font(.system(size: 9)).foregroundStyle(softText).lineLimit(1)
         }
     }
 

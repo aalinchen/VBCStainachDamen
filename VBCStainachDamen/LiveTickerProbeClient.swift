@@ -7,6 +7,7 @@ struct LiveTickerProbeReport: Equatable {
     let requestedURL: URL
 
     var succeeded: Bool { (200..<300).contains(statusCode) }
+    var failure: LiveFeedFailure? { LiveFeedFailure(statusCode: statusCode) }
 }
 
 enum LiveTickerProbeError: LocalizedError {
@@ -30,6 +31,8 @@ enum LiveTickerProbeError: LocalizedError {
 /// It deliberately returns a text preview instead of assuming an undocumented JSON schema.
 struct LiveTickerProbeClient {
     private let baseURL = URL(string: "https://api.volleynet.cc")!
+    /// No credentials are known or configured. Replace only with an authorised scheme documented by the provider.
+    var authenticator: RequestAuthenticator = NoAuthentication()
 
     func inspect(matchIDOrURL rawValue: String) async throws -> LiveTickerProbeReport {
         let matchID = try Self.extractMatchID(from: rawValue)
@@ -44,6 +47,7 @@ struct LiveTickerProbeClient {
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
+        try await authenticator.authenticate(&request)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw LiveTickerProbeError.invalidResponse

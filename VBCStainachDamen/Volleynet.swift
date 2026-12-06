@@ -9,9 +9,58 @@ enum VolleynetError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .http(let code): return "volleynet.at antwortet mit Fehler \(code)"
+        case .http(let code):
+            switch code {
+            case 401: return "Anmeldung erforderlich oder ungültig (HTTP 401)"
+            case 403: return "Zugriff nicht erlaubt (HTTP 403)"
+            case 404: return "Seite oder Spiel nicht gefunden (HTTP 404)"
+            case 429: return "Zu viele Anfragen, bitte später erneut versuchen (HTTP 429)"
+            case 500...599: return "Serverfehler bei volleynet.at (HTTP \(code))"
+            default: return "volleynet.at antwortet mit Fehler \(code)"
+            }
         case .network(let message): return "Keine Verbindung zu volleynet.at (\(message))"
         case .parse(let message): return "Daten nicht lesbar: \(message)"
+        }
+    }
+}
+
+/// Pluggable authentication for API requests. Credentials never live in source code: an implementation reads them
+/// from the Keychain or obtains short-lived tokens from your own backend. Only add one once the provider has
+/// documented which scheme it requires.
+protocol RequestAuthenticator {
+    func authenticate(_ request: inout URLRequest) async throws
+}
+
+struct NoAuthentication: RequestAuthenticator {
+    func authenticate(_ request: inout URLRequest) async throws {}
+}
+
+/// What a failed live-data request means, independent of the source.
+enum LiveFeedFailure: Equatable {
+    case authenticationRequired   // 401
+    case forbidden                // 403
+    case notFound                 // 404
+    case rateLimited              // 429
+    case server(Int)              // 5xx
+    case other(Int)
+
+    init?(statusCode: Int) {
+        switch statusCode {
+        case 200..<300: return nil
+        case 401: self = .authenticationRequired
+        case 403: self = .forbidden
+        case 404: self = .notFound
+        case 429: self = .rateLimited
+        case 500...599: self = .server(statusCode)
+        default: self = .other(statusCode)
+        }
+    }
+
+    /// Only these are worth a limited retry; 401/403/404 will not fix themselves.
+    var isRetryable: Bool {
+        switch self {
+        case .rateLimited, .server: return true
+        default: return false
         }
     }
 }
