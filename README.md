@@ -125,3 +125,7 @@ Please send the HTTP status and response preview (remove any personal informatio
 - Widget container is native only (Color.clear; iOS applies Liquid Glass in Clear/Tinted). White highlight/rim removed.
 - Sample/placeholder data is now clearly labelled ("Beispiel-Team", "Beispielhalle (Vorschau)") so it cannot be mistaken for real data.
 - Expanded Dynamic Island shows venue and competition.
+
+## Step 13
+- Widget kinds renamed (VolleyPulseTeams, VolleyPulseLockScreen) so iOS creates fresh widget instances instead of reusing
+  stale configurations from earlier builds. Network time limit in widgets reduced to 5 s.

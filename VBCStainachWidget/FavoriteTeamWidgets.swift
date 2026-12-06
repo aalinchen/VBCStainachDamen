@@ -295,7 +295,7 @@ enum TeamEntryBuilder {
             // Widgets must finish quickly: race the refresh against a timer and fall back to cached data.
             await withTaskGroup(of: Void.self) { group in
                 group.addTask { await MatchService.refresh(r.team, force: false, reloadWidgets: false, light: true) }
-                group.addTask { try? await Task.sleep(nanoseconds: 8_000_000_000) }
+                group.addTask { try? await Task.sleep(nanoseconds: 5_000_000_000) }
                 await group.next()
                 group.cancelAll()
             }
@@ -752,7 +752,7 @@ struct TeamWidgetView: View {
 // MARK: - Widgets
 
 struct FavoriteTeamsWidget: Widget {
-    let kind = "FavoriteTeamsWidget"
+    let kind = "VolleyPulseTeams"
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: SelectTeamIntent.self, provider: TeamIntentProvider()) { entry in
@@ -779,7 +779,7 @@ struct SimpleTeamsWidget: Widget {
 }
 
 struct TeamLockScreenWidget: Widget {
-    let kind = "TeamLockScreenWidget"
+    let kind = "VolleyPulseLockScreen"
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: SelectTeamIntent.self, provider: TeamIntentProvider()) { entry in
