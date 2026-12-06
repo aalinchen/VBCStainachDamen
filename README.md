@@ -114,3 +114,9 @@ Please send the HTTP status and response preview (remove any personal informatio
   foreground styles and a faint top highlight. Not verified on a device.
 - Dynamic Island: compact leading/trailing, minimal and expanded. Permission hint with a Settings shortcut.
 - VolleyStation research and skeleton: Experimental/VolleyStation (not compiled).
+
+## Widget diagnosis (step 11)
+- The white card with sample data (Sporthalle, "Stand …") is the system placeholder: the widget's timeline was never delivered.
+  It is not a background drawn by the widget. New: "VolleyPulse (einfach)" widget without App Intents configuration to tell
+  configuration problems from data problems; widget heartbeat shown in Datenquelle prüfen; the ÖVV page is stripped of
+  <script> blocks on raw bytes (widget memory).

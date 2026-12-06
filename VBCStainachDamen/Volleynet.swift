@@ -33,12 +33,55 @@ enum VolleynetClient {
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw VolleynetError.http(http.statusCode)
             }
-            return String(decoding: data, as: UTF8.self)
+            return String(decoding: stripBlocks(data), as: UTF8.self)
         } catch let error as VolleynetError {
             throw error
         } catch {
             throw VolleynetError.network(error.localizedDescription)
         }
+    }
+}
+
+extension VolleynetClient {
+    /// The team pages are ~870 KB, almost all of it <script> data. Removing those blocks on the raw bytes keeps the
+    /// memory use small enough for a widget extension.
+    static func stripBlocks(_ data: Data) -> Data {
+        let bytes = [UInt8](data)
+        let opens: [[UInt8]] = [Array("<script".utf8), Array("<style".utf8)]
+        let closes: [[UInt8]] = [Array("</script>".utf8), Array("</style>".utf8)]
+
+        func matches(_ pattern: [UInt8], at index: Int) -> Bool {
+            guard index + pattern.count <= bytes.count else { return false }
+            for offset in 0..<pattern.count where bytes[index + offset] != pattern[offset] { return false }
+            return true
+        }
+        func find(_ pattern: [UInt8], from start: Int) -> Int? {
+            var index = start
+            while index + pattern.count <= bytes.count {
+                if bytes[index] == pattern[0], matches(pattern, at: index) { return index }
+                index += 1
+            }
+            return nil
+        }
+
+        var output = [UInt8]()
+        output.reserveCapacity(bytes.count / 4)
+        var index = 0
+        while index < bytes.count {
+            if bytes[index] == 0x3C {
+                var skipped = false
+                for kind in 0..<opens.count where matches(opens[kind], at: index) {
+                    if let end = find(closes[kind], from: index) { index = end + closes[kind].count } else { index = bytes.count }
+                    output.append(0x20)
+                    skipped = true
+                    break
+                }
+                if skipped { continue }
+            }
+            output.append(bytes[index])
+            index += 1
+        }
+        return Data(output)
     }
 }
 

@@ -20,6 +20,15 @@ struct TeamFeed: Codable, Equatable {
     }
 }
 
+/// Written by widget providers so the app can show whether a widget timeline was ever requested.
+enum WidgetDiagnostics {
+    private static let key = "widget.heartbeat"
+    static func record(_ text: String) {
+        AppGroup.defaults.set("\(Date.now.formatted(.iso8601)) \(text)", forKey: key)
+    }
+    static var last: String { AppGroup.defaults.string(forKey: key) ?? "nie (oder App Group nicht geteilt)" }
+}
+
 /// Test switches stored in the App Group.
 enum DebugOptions {
     private static let showLastResultKey = "debug.showLastResult"

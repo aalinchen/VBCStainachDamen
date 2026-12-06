@@ -40,6 +40,7 @@ struct DataSourceView: View {
         defer { running = false }
         let team = Team.vbcStainach
         var lines: [String] = ["Start: \(Date.now.formatted(.iso8601))", "Team: \(team.name) (\(team.volleynetTeamID ?? "-"))"]
+        lines.append("Widget zuletzt: \(WidgetDiagnostics.last)")
 
         do {
             let html = try await VolleynetClient.fetchHTML(path: "/teams/72616/upcoming")

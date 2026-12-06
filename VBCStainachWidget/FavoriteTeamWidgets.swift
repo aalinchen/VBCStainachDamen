@@ -321,13 +321,36 @@ struct TeamIntentProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> TeamEntry { .sample }
 
     func snapshot(for configuration: SelectTeamIntent, in context: Context) async -> TeamEntry {
+        WidgetDiagnostics.record("snapshot (intent widget, preview: \(context.isPreview))")
         if context.isPreview { return .sample }
         return TeamEntryBuilder.entry(configuration.config)
     }
 
     func timeline(for configuration: SelectTeamIntent, in context: Context) async -> Timeline<TeamEntry> {
+        WidgetDiagnostics.record("timeline start (intent widget)")
         let entry = await TeamEntryBuilder.refreshedEntry(configuration.config)
+        WidgetDiagnostics.record("timeline done (intent widget), match: \(entry.match?.opponent ?? "keins"), error: \(entry.lastError ?? "keiner")")
         return Timeline(entries: [entry], policy: .after(TeamEntryBuilder.nextRefresh(for: entry)))
+    }
+}
+
+/// Provider without widget configuration. Same data and view as the configurable widget; used to tell whether a
+/// problem comes from the configuration (App Intents) or from loading the data.
+struct SimpleTeamProvider: TimelineProvider {
+    func placeholder(in context: Context) -> TeamEntry { .sample }
+
+    func getSnapshot(in context: Context, completion: @escaping (TeamEntry) -> Void) {
+        WidgetDiagnostics.record("snapshot (simple widget, preview: \(context.isPreview))")
+        completion(context.isPreview ? .sample : TeamEntryBuilder.entry(WidgetConfig()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<TeamEntry>) -> Void) {
+        WidgetDiagnostics.record("timeline start (simple widget)")
+        Task {
+            let entry = await TeamEntryBuilder.refreshedEntry(WidgetConfig())
+            WidgetDiagnostics.record("timeline done (simple widget), match: \(entry.match?.opponent ?? "keins"), error: \(entry.lastError ?? "keiner")")
+            completion(Timeline(entries: [entry], policy: .after(TeamEntryBuilder.nextRefresh(for: entry))))
+        }
     }
 }
 
@@ -367,8 +390,17 @@ struct WidgetBackground: View {
     }
 
     var body: some View {
-        if glass || mode != .fullColor || isAccessory {
+        if mode != .fullColor || isAccessory {
             Color.clear
+        } else if glass {
+            // Same language as the Live Activity: nothing opaque, a faint top highlight and a hairline rim.
+            ZStack {
+                LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.08 : 0.14), Color.clear],
+                               startPoint: .top, endPoint: .center)
+                ContainerRelativeShape()
+                    .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0.05)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            }
         } else {
             let p = ThemeCatalog.palette(theme, dark: scheme == .dark)
             LinearGradient(colors: [p.backgroundTop, p.backgroundBottom], startPoint: .top, endPoint: .bottom)
@@ -735,6 +767,20 @@ struct FavoriteTeamsWidget: Widget {
         }
         .configurationDisplayName("VolleyPulse")
         .description("Nächstes Spiel oder Stand. Ein Team, ein Verein oder alle Favoriten; mit den Pfeilen wechselst du das Team.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+/// Without configuration: follows the favourites (use the arrows to switch).
+struct SimpleTeamsWidget: Widget {
+    let kind = "VolleyPulseSimple"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: SimpleTeamProvider()) { entry in
+            TeamWidgetView(entry: entry)
+        }
+        .configurationDisplayName("VolleyPulse (einfach)")
+        .description("Ohne Einrichtung: zeigt deine Favoriten, mit Pfeilen zum Wechseln.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
