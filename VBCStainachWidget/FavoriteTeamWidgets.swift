@@ -390,17 +390,10 @@ struct WidgetBackground: View {
     }
 
     var body: some View {
-        if mode != .fullColor || isAccessory {
+        if mode != .fullColor || isAccessory || glass {
+            // iOS draws the surface: in the Clear and Tinted looks it removes this background and applies its own
+            // Liquid Glass; in full colour a clear container shows the wallpaper. Nothing is faked here.
             Color.clear
-        } else if glass {
-            // Same language as the Live Activity: nothing opaque, a faint top highlight and a hairline rim.
-            ZStack {
-                LinearGradient(colors: [Color.white.opacity(scheme == .dark ? 0.08 : 0.14), Color.clear],
-                               startPoint: .top, endPoint: .center)
-                ContainerRelativeShape()
-                    .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0.05)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-            }
         } else {
             let p = ThemeCatalog.palette(theme, dark: scheme == .dark)
             LinearGradient(colors: [p.backgroundTop, p.backgroundBottom], startPoint: .top, endPoint: .bottom)

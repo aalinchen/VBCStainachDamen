@@ -120,3 +120,8 @@ Please send the HTTP status and response preview (remove any personal informatio
   It is not a background drawn by the widget. New: "VolleyPulse (einfach)" widget without App Intents configuration to tell
   configuration problems from data problems; widget heartbeat shown in Datenquelle prüfen; the ÖVV page is stripped of
   <script> blocks on raw bytes (widget memory).
+
+## Step 12
+- Widget container is native only (Color.clear; iOS applies Liquid Glass in Clear/Tinted). White highlight/rim removed.
+- Sample/placeholder data is now clearly labelled ("Beispiel-Team", "Beispielhalle (Vorschau)") so it cannot be mistaken for real data.
+- Expanded Dynamic Island shows venue and competition.

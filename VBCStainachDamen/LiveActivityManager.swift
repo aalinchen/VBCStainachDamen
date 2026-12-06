@@ -13,7 +13,9 @@ enum LiveActivityManager {
             matchDate: match.date,
             matchID: match.matchID,
             isHome: match.isHome,
-            teamName: match.vbcTeamName
+            teamName: match.vbcTeamName,
+            venue: match.venue,
+            competition: match.competition
         )
         let content = ActivityContent(state: makeState(from: match), staleDate: Date.now.addingTimeInterval(30 * 60))
 

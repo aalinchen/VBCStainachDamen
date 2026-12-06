@@ -22,4 +22,6 @@ struct MatchActivityAttributes: ActivityAttributes {
     var isHome: Bool
     /// Name of the followed team; nil in activities started by older app versions.
     var teamName: String? = nil
+    var venue: String? = nil
+    var competition: String? = nil
 }

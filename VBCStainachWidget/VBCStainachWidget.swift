@@ -131,6 +131,7 @@ struct VBCStainachLiveActivity: Widget {
                         .foregroundStyle(status == "live" ? Color.green : Color.secondary)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 3) {
                     HStack {
                         if status == "upcoming" {
                             Text(context.attributes.matchDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
@@ -144,6 +145,11 @@ struct VBCStainachLiveActivity: Widget {
                     }
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
+                    if let place = [context.attributes.venue, context.attributes.competition]
+                        .compactMap({ $0 }).filter({ !$0.isEmpty }).joined(separator: " · ") as String?, !place.isEmpty {
+                        Text(place).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    }
                 }
             } compactLeading: {
                 HStack(spacing: 3) {

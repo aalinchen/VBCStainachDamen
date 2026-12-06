@@ -114,9 +114,9 @@ struct TeamMatch: Codable, Hashable {
 
     static let sample = TeamMatch(
         teamID: Team.vbcStainach.id,
-        opponent: "UVC Graz 5",
+        opponent: "Beispiel-Team",
         date: Date.now.addingTimeInterval(3 * 24 * 3600),
-        venue: "Sporthalle",
+        venue: "Beispielhalle (Vorschau)",
         isHome: false,
         status: .upcoming,
         setsFor: 0, setsAgainst: 0, currentSet: 1, pointsFor: 0, pointsAgainst: 0,
