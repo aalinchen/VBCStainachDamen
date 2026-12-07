@@ -71,7 +71,7 @@ enum TeamIndexStore {
     }
 
     static func add(_ teams: [Team]) {
-        var byID = Dictionary(uniqueKeysWithValues: all().map { ($0.id, $0) })
+        var byID = Dictionary(all().map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         for team in teams { byID[team.id] = team }
         let merged = byID.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         if let data = try? JSONEncoder().encode(merged) { AppGroup.defaults.set(data, forKey: key) }

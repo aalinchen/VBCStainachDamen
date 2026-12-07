@@ -138,3 +138,6 @@ Please send the HTTP status and response preview (remove any personal informatio
   (or team, or favourites) is chosen. Clubs and teams come from the whole directory, not only from favourites.
   Widgets of one club cycle through that club's teams with the arrow buttons.
 - "VolleyPulse (einfach)" (no configuration) was removed from the widget list because it cannot ask for a club.
+
+## Step 16
+- Dictionary merges for the club directory and team index no longer trap on duplicate ids (stale stored data cannot crash the app).

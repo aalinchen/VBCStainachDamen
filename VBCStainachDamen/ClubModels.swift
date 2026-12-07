@@ -87,13 +87,13 @@ enum ClubDirectoryStore {
         } else {
             stored = []
         }
-        var byID = Dictionary(uniqueKeysWithValues: stored.map { ($0.id, $0) })
+        var byID = Dictionary(stored.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         for club in ClubManifest.load() { byID[club.id] = club }
         return byID.values.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     static func upsert(_ clubs: [Club]) {
-        var byID = Dictionary(uniqueKeysWithValues: all().map { ($0.id, $0) })
+        var byID = Dictionary(all().map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         for club in clubs {
             if var existing = byID[club.id] {
                 if existing.state == .unknown || existing.state == .national, club.state != .unknown, club.state != .national {
