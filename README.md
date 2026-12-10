@@ -163,3 +163,8 @@ Please send the HTTP status and response preview (remove any personal informatio
   state, follow with the heart, directory sync. The "Spieler" scope only explains that no player data source is connected.
 - Intro animation on cold start (`LaunchSplashView`), staggered entrance of the start page, drifting aurora background.
 - New files: `VisualKit.swift`, `LaunchSplashView.swift`, `TeamsSearchView.swift`.
+
+## Simpler themes (step 21)
+- A theme is now three colours (`ThemeBase`: primary, secondary, background tone). Light and dark palettes, text, cards,
+  borders, selection and the text colour on buttons are derived from them in `ThemeCatalog`.
+- The `ThemePalette` fields and `ThemeCatalog.palette(_:dark:)` are unchanged, so no view and no widget needed changes.
