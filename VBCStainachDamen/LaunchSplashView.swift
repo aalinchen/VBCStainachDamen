@@ -9,7 +9,6 @@ struct LaunchSplashView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var ballIn = false
-    @State private var rings = false
     @State private var textIn = false
     @State private var taglineIn = false
     @State private var leaving = false
@@ -18,21 +17,16 @@ struct LaunchSplashView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [palette.primary, palette.secondary, palette.accent],
+            LinearGradient(colors: [palette.heroStart, palette.heroEnd],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
                 .ignoresSafeArea()
-            RadialGradient(colors: [.white.opacity(0.35), .clear], center: .top, startRadius: 0, endRadius: 520)
+            RadialGradient(colors: [.white.opacity(0.22), .clear], center: .top, startRadius: 0, endRadius: 520)
                 .ignoresSafeArea()
 
             VStack(spacing: 26) {
                 ZStack {
                     ForEach(0..<2, id: \.self) { index in
-                        Circle()
-                            .strokeBorder(.white.opacity(0.55), lineWidth: 2)
-                            .frame(width: 110, height: 110)
-                            .scaleEffect(rings ? 2.6 : 0.8)
-                            .opacity(rings ? 0 : 0.8)
-                            .animation(ringAnimation(index), value: rings)
+                        SplashRing(delay: Double(index) * 0.55)
                     }
                     Circle()
                         .fill(.white.opacity(0.2))
@@ -70,11 +64,6 @@ struct LaunchSplashView: View {
         .task { await run() }
     }
 
-    private func ringAnimation(_ index: Int) -> Animation? {
-        if reduceMotion { return nil }
-        return Animation.easeOut(duration: 1.5).repeatForever(autoreverses: false).delay(Double(index) * 0.55)
-    }
-
     private func letterAnimation(_ index: Int) -> Animation? {
         if reduceMotion { return nil }
         return Animation.spring(response: 0.5, dampingFraction: 0.7).delay(Double(index) * 0.05)
@@ -92,7 +81,6 @@ struct LaunchSplashView: View {
             return
         }
         withAnimation(.spring(response: 0.9, dampingFraction: 0.62)) { ballIn = true }
-        rings = true
         try? await Task.sleep(nanoseconds: 450_000_000)
         textIn = true
         try? await Task.sleep(nanoseconds: 500_000_000)
@@ -101,5 +89,27 @@ struct LaunchSplashView: View {
         withAnimation(.easeIn(duration: 0.45)) { leaving = true }
         try? await Task.sleep(nanoseconds: 450_000_000)
         onFinish()
+    }
+}
+
+/// One expanding ring, driven by the clock (no repeat-forever animation).
+private struct SplashRing: View {
+    let delay: Double
+    @State private var start = Date()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { context in
+            let elapsed: Double = context.date.timeIntervalSince(start) - delay
+            let raw: Double = elapsed < 0 ? 1 : elapsed.truncatingRemainder(dividingBy: 1.5) / 1.5
+            let eased: Double = 1 - (1 - raw) * (1 - raw)
+            let hidden: Bool = reduceMotion || elapsed < 0
+            Circle()
+                .strokeBorder(.white.opacity(0.55), lineWidth: 2)
+                .frame(width: 110, height: 110)
+                .scaleEffect(0.8 + 1.8 * eased)
+                .opacity(hidden ? 0 : 0.8 * (1 - eased))
+        }
+        .frame(width: 110, height: 110)
     }
 }

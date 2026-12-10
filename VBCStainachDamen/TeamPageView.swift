@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Team page: banner in the team colour, scoreboard for the current match, last result and the fixture list.
+/// Team page: banner in the theme colours, scoreboard for the current match, last result and the fixture list.
 struct TeamDetailView: View {
     let team: Team
     @Environment(\.palette) private var palette
@@ -67,8 +67,7 @@ struct TeamDetailView: View {
     // Banner ------------------------------------------------------------------------
 
     private var banner: some View {
-        let color = team.teamColor
-        return HStack(spacing: 14) {
+        HStack(spacing: 14) {
             ScoreBadge(name: team.name, size: 70)
             VStack(alignment: .leading, spacing: 4) {
                 Text(team.name)
@@ -95,15 +94,14 @@ struct TeamDetailView: View {
         .padding(20)
         .frame(maxWidth: .infinity)
         .foregroundStyle(.white)
-        .background(bannerBackground(color))
+        .background(bannerBackground)
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .shadow(color: color.opacity(0.3), radius: 18, y: 10)
+        .shadow(color: palette.heroStart.opacity(0.3), radius: 18, y: 10)
     }
 
-    private func bannerBackground(_ color: Color) -> some View {
+    private var bannerBackground: some View {
         ZStack {
-            LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            LinearGradient(colors: [.black.opacity(0.0), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom)
+            HeroBackground(glow: 260)
             Image(systemName: "volleyball.fill")
                 .font(.system(size: 170))
                 .foregroundStyle(.white.opacity(0.1))

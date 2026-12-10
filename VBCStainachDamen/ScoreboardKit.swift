@@ -1,35 +1,6 @@
 import SwiftUI
 
-// MARK: - Team colours
-
-/// Stable team colours. There is no logo source, so each team gets a colour derived from its name.
-/// The colours are independent of the app theme (like club colours on a real scoreboard).
-enum TeamPalette {
-    private static let colors: [UInt32] = [
-        0xE63977, 0x2F80ED, 0x1FA463, 0xF2994A, 0x8E5CE6, 0x0BA5A5, 0xE5483D, 0x3F5BD8
-    ]
-
-    /// Deterministic hash. `String.hashValue` is randomised per launch and would change colours on every start.
-    static func index(for name: String) -> Int {
-        var hash: UInt64 = 5381
-        for byte in name.lowercased().utf8 { hash = (hash &* 33) &+ UInt64(byte) }
-        return Int(hash % UInt64(colors.count))
-    }
-
-    static func color(for name: String) -> Color { Color(hex: colors[index(for: name)]) }
-
-    /// Colours for both sides of a match; the opponent never gets the same colour as the own team.
-    static func pair(own: String, opponent: String) -> (own: Color, other: Color) {
-        let a = index(for: own)
-        var b = index(for: opponent)
-        if b == a { b = (b + 3) % colors.count }
-        return (Color(hex: colors[a]), Color(hex: colors[b]))
-    }
-}
-
-extension Team {
-    var teamColor: Color { TeamPalette.color(for: name) }
-}
+// MARK: - Helpers
 
 func scoreboardInitials(_ name: String) -> String {
     Team(id: "", name: name, league: "", volleynetTeamID: nil).initials
@@ -85,36 +56,60 @@ struct ScreenTitle: View {
     }
 }
 
-/// Round crest with the team's initials, drawn on coloured scoreboard surfaces (white on colour).
+/// Round crest with the team's initials. On scoreboard surfaces it is white on colour; on glass it uses the theme colour.
 struct ScoreBadge: View {
     let name: String
     var size: CGFloat = 64
+    var onGlass: Bool = false
+    @Environment(\.palette) private var palette
 
     var body: some View {
         ZStack {
-            Circle().fill(.white.opacity(0.18))
-            Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
-            Text(scoreboardInitials(name))
-                .font(.system(size: size * 0.36, weight: .heavy, design: .rounded))
-                .foregroundStyle(.white)
+            if onGlass {
+                Circle().fill(palette.primary)
+                Text(scoreboardInitials(name))
+                    .font(.system(size: size * 0.36, weight: .heavy, design: .rounded))
+                    .foregroundStyle(palette.onPrimary)
+            } else {
+                Circle().fill(.white.opacity(0.18))
+                Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1.5)
+                Text(scoreboardInitials(name))
+                    .font(.system(size: size * 0.36, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
+            }
         }
         .frame(width: size, height: size)
     }
 }
 
-struct LivePulseDot: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dim = false
+/// Deep theme gradient used behind scoreboard cards and banners. White text always reads on it.
+struct HeroBackground: View {
+    var glow: CGFloat = 240
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        Circle()
-            .fill(Color.red)
-            .frame(width: 8, height: 8)
-            .opacity(dim ? 0.3 : 1)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
-            }
+        ZStack {
+            LinearGradient(colors: [palette.heroStart, palette.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [.white.opacity(0.20), .clear], center: .topLeading, startRadius: 0, endRadius: glow)
+        }
+    }
+}
+
+/// Blinking "live" dot. Driven by the clock (TimelineView) instead of a repeating animation, so it cannot leak an
+/// endless animation transaction into neighbouring views.
+struct LivePulseDot: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { context in
+            let t: Double = context.date.timeIntervalSinceReferenceDate
+            let level: Double = reduceMotion ? 1.0 : 0.65 + 0.35 * cos(t * 2.0 * Double.pi / 1.8)
+            Circle()
+                .fill(Color.red)
+                .frame(width: 8, height: 8)
+                .opacity(level)
+        }
+        .frame(width: 8, height: 8)
     }
 }
 
@@ -124,9 +119,9 @@ struct LivePulseDot: View {
 struct ScoreboardCard: View {
     let team: Team
     let match: TeamMatch
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        let colors = TeamPalette.pair(own: team.name, opponent: match.opponent)
         let shape = RoundedRectangle(cornerRadius: 32, style: .continuous)
         VStack(spacing: 18) {
             topRow
@@ -139,7 +134,7 @@ struct ScoreboardCard: View {
         }
         .padding(20)
         .foregroundStyle(.white)
-        .background(cardBackground(colors.own, colors.other))
+        .background(HeroBackground())
         .clipShape(shape)
         .overlay(
             shape.strokeBorder(
@@ -147,15 +142,7 @@ struct ScoreboardCard: View {
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 lineWidth: 1)
         )
-        .shadow(color: colors.own.opacity(0.35), radius: 22, y: 12)
-    }
-
-    private func cardBackground(_ own: Color, _ other: Color) -> some View {
-        ZStack {
-            LinearGradient(colors: [own, other], startPoint: .topLeading, endPoint: .bottomTrailing)
-            LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.38)], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [.white.opacity(0.28), .clear], center: .topLeading, startRadius: 0, endRadius: 240)
-        }
+        .shadow(color: palette.heroStart.opacity(0.35), radius: 22, y: 12)
     }
 
     private var statusLabel: String {
@@ -278,7 +265,7 @@ struct MatchRow: View {
         let match = item.match
         HStack(spacing: 12) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(item.team.teamColor)
+                .fill(palette.primary)
                 .frame(width: 5)
             VStack(spacing: 0) {
                 Text(match.date.formatted(.dateTime.day()))

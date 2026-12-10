@@ -22,13 +22,11 @@ extension TeamMatch {
 /// results and shortcuts. It does not assume any club: the user picks clubs and teams first.
 struct HomeView: View {
     @Environment(\.palette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.switchTab) private var switchTab
     @State private var favorites: [Team] = FavoritesStore.loadTeams()
     @State private var syncing = false
     @State private var progress = (done: 0, total: 0)
     @State private var tick = 0
-    @State private var pulse = false
 
     var body: some View {
         NavigationStack {
@@ -57,7 +55,6 @@ struct HomeView: View {
             .onAppear {
                 favorites = FavoritesStore.loadTeams()
                 tick += 1
-                startPulse()
             }
             .task {
                 await MatchService.refreshFavorites()
@@ -126,11 +123,6 @@ struct HomeView: View {
 
     // Header -------------------------------------------------------------------------
 
-    private func startPulse() {
-        guard !reduceMotion, !pulse else { return }
-        withAnimation(.easeOut(duration: 2).repeatForever(autoreverses: false)) { pulse = true }
-    }
-
     private var greeting: String {
         switch Calendar.current.component(.hour, from: .now) {
         case 5..<11: return "Guten Morgen"
@@ -147,10 +139,7 @@ struct HomeView: View {
             }
             Spacer()
             ZStack {
-                Circle().strokeBorder(palette.primary.opacity(0.4), lineWidth: 2)
-                    .frame(width: 58, height: 58)
-                    .scaleEffect(pulse ? 1.45 : 1.0)
-                    .opacity(pulse ? 0 : 0.9)
+                PulseRing(color: palette.primary, size: 58)
                 ZStack {
                     Color.clear.glassCard(cornerRadius: 29)
                     Image(systemName: "volleyball.fill")
@@ -192,9 +181,9 @@ struct HomeView: View {
             StatTile(value: "\(favorites.count)", label: favorites.count == 1 ? "Team" : "Teams",
                      symbol: "person.3.fill", tint: palette.primary)
             StatTile(value: "\(weekCount)", label: "Spiele in 7 Tagen",
-                     symbol: "calendar", tint: palette.accent)
+                     symbol: "calendar", tint: palette.primary)
             StatTile(value: "\(result.wins):\(result.losses)", label: "Letzte Spiele (S:N)",
-                     symbol: "trophy.fill", tint: Color.orange)
+                     symbol: "trophy.fill", tint: palette.primary)
         }
     }
 
@@ -314,19 +303,21 @@ struct HomeView: View {
     private var onboarding: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Wo spielst du?").font(.system(size: 32, weight: .heavy, design: .rounded))
-                Text("Such deinen Verein, folge deinen Teams und lass dir Spiele, Ergebnisse und Widgets automatisch anzeigen.")
+                Text("FÜR ALLE VOLLEYBALL-FANS")
+                    .font(.caption.weight(.heavy)).tracking(1.4).foregroundStyle(palette.accent)
+                Text("Bleib am Ball.").font(.system(size: 34, weight: .heavy, design: .rounded))
+                Text("Such dein Lieblingsteam, folge ihm und behalte Spiele, Ergebnisse und Widgets immer im Blick.")
                     .font(.subheadline).foregroundStyle(palette.textSecondary)
             }
             HStack(spacing: 10) {
-                stepCard("magnifyingglass", "Verein finden")
-                stepCard("heart", "Team folgen")
-                stepCard("rectangle.on.rectangle", "Widget wählen")
+                stepCard("magnifyingglass", "Team suchen")
+                stepCard("heart", "Folgen")
+                stepCard("sportscourt", "Spiele im Blick")
             }
             Button {
                 switchTab(.teams)
             } label: {
-                Label("Verein oder Team suchen", systemImage: "magnifyingglass")
+                Label("Lieblingsteam finden", systemImage: "magnifyingglass")
                     .font(.headline)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(palette.primary, in: Capsule())

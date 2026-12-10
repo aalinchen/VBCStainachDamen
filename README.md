@@ -168,3 +168,14 @@ Please send the HTTP status and response preview (remove any personal informatio
 - A theme is now three colours (`ThemeBase`: primary, secondary, background tone). Light and dark palettes, text, cards,
   borders, selection and the text colour on buttons are derived from them in `ThemeCatalog`.
 - The `ThemePalette` fields and `ThemeCatalog.palette(_:dark:)` are unchanged, so no view and no widget needed changes.
+
+## Start screen fix and colours (step 22)
+- Start screen glitch after a restart: the endless animations (`repeatForever` in `onAppear`) were replaced. The drifting
+  background (`AuroraBackground`), the header ring (`PulseRing`), the live dot and the intro rings are now driven by
+  `TimelineView` (the clock), so no animation transaction can leak into other views. The staggered entrance
+  (`reveal`) is bound to its own value with `.animation(_, value:)` and no longer scales glass surfaces.
+- Onboarding for fans: "Bleib am Ball." with the steps "Team suchen", "Folgen" and "Spiele im Blick".
+- Colours: scoreboard card, team banners, crests, club icons and the intro now use the theme colours only
+  (`ThemePalette.heroStart` / `heroEnd`, derived from the theme's primary and background colour, white text always reads).
+  The per-team colours derived from the team name were removed. Ticket and team cards are glass surfaces.
+- All three key-number tiles have the same height now.

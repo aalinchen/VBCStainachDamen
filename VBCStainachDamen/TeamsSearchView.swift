@@ -115,7 +115,6 @@ struct TeamsHubView: View {
     }
 
     private func teamBanner(_ team: Team) -> some View {
-        let color = team.teamColor
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         let _ = tick
         return HStack(spacing: 14) {
@@ -132,15 +131,10 @@ struct TeamsHubView: View {
         }
         .padding(16)
         .foregroundStyle(.white)
-        .background(
-            ZStack {
-                LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                LinearGradient(colors: [.black.opacity(0.0), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom)
-            }
-        )
+        .background(HeroBackground(glow: 200))
         .clipShape(shape)
         .overlay(shape.strokeBorder(.white.opacity(0.25), lineWidth: 1))
-        .shadow(color: color.opacity(0.25), radius: 14, y: 8)
+        .shadow(color: palette.heroStart.opacity(0.25), radius: 14, y: 8)
     }
 
     // Filters ------------------------------------------------------------------------
@@ -207,20 +201,12 @@ struct TeamsHubView: View {
 
     private func teamRow(_ team: Team) -> some View {
         let followed = favorites.contains { $0.id == team.id }
-        let color = team.teamColor
         return HStack(spacing: 12) {
             NavigationLink {
                 TeamDetailView(team: team)
             } label: {
                 HStack(spacing: 12) {
-                    ZStack {
-                        Circle().fill(LinearGradient(colors: [color, color.opacity(0.6)],
-                                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                        Text(team.initials)
-                            .font(.system(size: 14, weight: .heavy, design: .rounded))
-                            .foregroundStyle(.white)
-                    }
-                    .frame(width: 42, height: 42)
+                    ScoreBadge(name: team.name, size: 42, onGlass: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(team.name).font(.subheadline.weight(.bold)).lineLimit(1)
                         Text(team.league).font(.caption).foregroundStyle(palette.textSecondary).lineLimit(1)
@@ -281,14 +267,12 @@ struct TeamsHubView: View {
     }
 
     private func clubRow(_ club: Club) -> some View {
-        let color = TeamPalette.color(for: club.name)
         let count = ClubDirectoryService.teams(of: club, gender: .all).count
         return HStack(spacing: 12) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(LinearGradient(colors: [color, color.opacity(0.6)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                Image(systemName: "building.2.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                    .fill(palette.primary)
+                Image(systemName: "building.2.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(palette.onPrimary)
             }
             .frame(width: 42, height: 42)
             VStack(alignment: .leading, spacing: 2) {

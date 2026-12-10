@@ -80,6 +80,8 @@ struct ThemePalette: Equatable {
     var selection: Color        // selected and active states
     var navigation: Color       // navigation bar items
     var onPrimary: Color        // content on top of `primary`
+    var heroStart: Color        // deep gradient start for scoreboard surfaces (white text always reads on it)
+    var heroEnd: Color          // deep gradient end for scoreboard surfaces
 }
 
 /// A theme is just three colours. Every other colour (text, cards, borders, selection, light and dark variants)
@@ -200,6 +202,11 @@ enum ThemeCatalog {
             ink = text
         }
 
+        // Scoreboard surfaces: always deep enough for white text, independent of light or dark mode.
+        let heroFrom = primary.lowered(to: 0.17).raised(to: 0.05)
+        var heroTo = tone.lowered(to: 0.085).raised(to: 0.03)
+        if heroFrom.luminance - heroTo.luminance < 0.04 { heroTo = heroFrom.mixed(with: black, 0.4) }
+
         return ThemePalette(
             primary: main.color,
             secondary: secondary.color,
@@ -213,7 +220,9 @@ enum ThemeCatalog {
             border: border.color,
             selection: main.color,
             navigation: main.color,
-            onPrimary: main.readableInk(dark: ink).color
+            onPrimary: main.readableInk(dark: ink).color,
+            heroStart: heroFrom.color,
+            heroEnd: heroTo.color
         )
     }
 }
