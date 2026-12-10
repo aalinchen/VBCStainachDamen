@@ -142,8 +142,17 @@ Please send the HTTP status and response preview (remove any personal informatio
 ## Step 16
 - Dictionary merges for the club directory and team index no longer trap on duplicate ids (stale stored data cannot crash the app).
 
-## Lock Screen empty state (step 18)
-- The rectangular Lock Screen widget no longer says "Keine Spieldaten" for every empty case. It now shows the real reason:
-  not set up ("Widget bearbeiten: Verein wählen"), no connection yet, loading, or no match planned.
-- Home Screen and Lock Screen widgets share the same provider, models and App Group storage. Each widget instance has its
-  own club/team choice, so a new Lock Screen widget must be set up once (Customize → tap widget → choose club).
+## Step 17
+- New start screen: greeting and pulsing logo, drifting theme-coloured backdrop behind the glass, onboarding with three steps,
+  "next match" hero card (live first, then soonest), horizontal team cards, discover tiles. Same destinations as before.
+
+## Redesign (step 19)
+- New root `AppShell`: tab bar with Start, Spiele, Teams and Mehr (Liquid Glass tab bar on iOS 26).
+- `ScoreboardKit.swift`: scoreboard card, match row and team colours. Team colours are derived from the team name
+  (no logo source exists), independent of the theme.
+- Start: scoreboard for the live or next match, "Als nächstes" list, swipeable team cards.
+- Spiele: all matches of all followed teams, filter Alle / Kommend / Ergebnisse, pull to refresh.
+- Teams: banner per followed team; team page with banner, scoreboard, last result and fixture list.
+- Mehr: clubs, favourites, appearance and data source (formerly the "Entdecken" tiles).
+- Lock Screen widget shows the real reason when empty (same fix as step 18).
+- Data layer, widgets and Live Activity are unchanged.

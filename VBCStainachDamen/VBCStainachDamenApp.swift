@@ -7,7 +7,7 @@ struct VolleyPulseApp: App {
     var body: some Scene {
         WindowGroup {
             ThemeScope(manager: themeManager) {
-                HomeView()
+                AppShell()
             }
             .environmentObject(themeManager)
         }
