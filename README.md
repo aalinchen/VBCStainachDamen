@@ -142,6 +142,8 @@ Please send the HTTP status and response preview (remove any personal informatio
 ## Step 16
 - Dictionary merges for the club directory and team index no longer trap on duplicate ids (stale stored data cannot crash the app).
 
-## Step 17
-- New start screen: greeting and pulsing logo, drifting theme-coloured backdrop behind the glass, onboarding with three steps,
-  "next match" hero card (live first, then soonest), horizontal team cards, discover tiles. Same destinations as before.
+## Lock Screen empty state (step 18)
+- The rectangular Lock Screen widget no longer says "Keine Spieldaten" for every empty case. It now shows the real reason:
+  not set up ("Widget bearbeiten: Verein wählen"), no connection yet, loading, or no match planned.
+- Home Screen and Lock Screen widgets share the same provider, models and App Group storage. Each widget instance has its
+  own club/team choice, so a new Lock Screen widget must be set up once (Customize → tap widget → choose club).

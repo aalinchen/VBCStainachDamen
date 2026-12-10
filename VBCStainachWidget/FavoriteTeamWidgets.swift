@@ -527,9 +527,16 @@ struct TeamWidgetView: View {
                     }
                 }
             } else {
-                Text("Keine Spieldaten").font(.system(size: 12, weight: .semibold))
+                Text(lockEmptyMessage).font(.system(size: 12, weight: .semibold)).lineLimit(2)
             }
         }
+    }
+
+    /// Why the Lock Screen widget has no match: not set up yet, no connection yet, loading, or nothing planned.
+    private var lockEmptyMessage: String {
+        if entry.team == nil { return "Widget bearbeiten: Verein wählen" }
+        if entry.lastUpdated == nil { return entry.lastError != nil ? "Keine Verbindung" : "Lädt …" }
+        return "Kein Spiel geplant"
     }
 
     private var inline: some View {

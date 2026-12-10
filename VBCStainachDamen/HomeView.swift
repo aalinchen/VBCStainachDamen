@@ -21,33 +21,26 @@ extension TeamMatch {
 /// Start screen. It does not assume any club: the user picks clubs and teams first.
 struct HomeView: View {
     @Environment(\.palette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var favorites: [Team] = FavoritesStore.loadTeams()
     @State private var syncing = false
     @State private var progress = (done: 0, total: 0)
     @State private var tick = 0
-    @State private var drift = false
-    @State private var pulse = false
 
     var body: some View {
         NavigationStack {
             ZStack {
                 ThemedBackground()
-                backdrop
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(spacing: 18) {
                         header
-                        if favorites.isEmpty { onboarding } else { content }
-                        discover
+                        if favorites.isEmpty { onboarding } else { teamsSection }
+                        browseSection
                     }
                     .padding()
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .onAppear {
-                favorites = FavoritesStore.loadTeams()
-                startAnimations()
-            }
+            .onAppear { favorites = FavoritesStore.loadTeams() }
             .task {
                 await MatchService.refreshFavorites()
                 tick += 1
@@ -56,121 +49,63 @@ struct HomeView: View {
         .tint(palette.primary)
     }
 
-    // Atmosphere -------------------------------------------------------------------
-
-    /// Two soft colour blobs in the theme colours drift behind the glass cards, so the glass has something to refract.
-    private var backdrop: some View {
-        ZStack {
-            Circle().fill(palette.primary.opacity(0.28)).frame(width: 300, height: 300).blur(radius: 70)
-                .offset(x: drift ? -110 : 90, y: drift ? -260 : -170)
-            Circle().fill(palette.secondary.opacity(0.30)).frame(width: 260, height: 260).blur(radius: 70)
-                .offset(x: drift ? 120 : -80, y: drift ? 120 : 220)
-        }
-        .allowsHitTesting(false)
-        .ignoresSafeArea()
-    }
-
-    private func startAnimations() {
-        guard !reduceMotion else { return }
-        withAnimation(.easeInOut(duration: 10).repeatForever(autoreverses: true)) { drift = true }
-        withAnimation(.easeOut(duration: 2).repeatForever(autoreverses: false)) { pulse = true }
-    }
-
-    private var greeting: String {
-        switch Calendar.current.component(.hour, from: .now) {
-        case 5..<11: return "Guten Morgen"
-        case 11..<18: return "Hallo"
-        default: return "Guten Abend"
-        }
-    }
-
     private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(greeting).font(.subheadline.weight(.semibold)).foregroundStyle(palette.textSecondary)
-                Text("VolleyPulse").font(.system(size: 38, weight: .heavy, design: .rounded))
+        HStack(spacing: 12) {
+            ZStack {
+                Color.clear.glassCard(cornerRadius: 18)
+                Image(systemName: "volleyball.fill")
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(palette.primary)
+            }
+            .frame(width: 58, height: 58)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ÖSTERREICH · VOLLEYBALL")
+                    .font(.caption.weight(.bold)).tracking(1.8)
+                    .foregroundStyle(palette.primary)
+                Text("VolleyPulse").font(.largeTitle.bold())
             }
             Spacer()
-            ZStack {
-                Circle().strokeBorder(palette.primary.opacity(0.4), lineWidth: 2)
-                    .frame(width: 58, height: 58)
-                    .scaleEffect(pulse ? 1.45 : 1.0)
-                    .opacity(pulse ? 0 : 0.9)
-                ZStack {
-                    Color.clear.glassCard(cornerRadius: 29)
-                    Image(systemName: "volleyball.fill")
-                        .font(.system(size: 26, weight: .semibold))
-                        .foregroundStyle(palette.primary)
-                }
-                .frame(width: 58, height: 58)
-            }
-            .frame(width: 70, height: 70)
         }
-        .padding(.top, 6)
-    }
-
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text).font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(palette.textSecondary)
+        .padding(.top, 8)
     }
 
     // First start ------------------------------------------------------------------
 
     private var onboarding: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Wo spielst du?").font(.system(size: 32, weight: .heavy, design: .rounded))
-                Text("Such deinen Verein, folge deinen Teams und lass dir Spiele, Ergebnisse und Widgets automatisch anzeigen.")
-                    .font(.subheadline).foregroundStyle(palette.textSecondary)
-            }
-            HStack(spacing: 10) {
-                stepCard("magnifyingglass", "Verein finden")
-                stepCard("heart", "Team folgen")
-                stepCard("rectangle.on.rectangle", "Widget wählen")
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Wähle deinen Verein").font(.title3.bold())
+            Text("Folge Vereinen und Mannschaften, um Spielpläne, Ergebnisse und Widgets zu bekommen. Im Widget wählst du ebenfalls aus, welchen Verein es zeigt.")
+                .font(.subheadline)
+                .foregroundStyle(palette.textSecondary)
             NavigationLink { ClubDirectoryView(favorites: $favorites) } label: {
-                Label("Verein finden", systemImage: "building.2.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(palette.primary, in: Capsule())
+                Label("Verein suchen", systemImage: "building.2")
+                    .frame(maxWidth: .infinity).padding(12)
+                    .background(palette.primary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .foregroundStyle(palette.onPrimary)
             }
-            HStack {
-                NavigationLink { FavoritesView() } label: {
-                    Label("Team suchen", systemImage: "magnifyingglass").font(.footnote.weight(.semibold))
-                }
-                Spacer()
-                Button {
-                    Task { await loadDirectory() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Label("Verzeichnis laden", systemImage: "arrow.triangle.2.circlepath")
-                        if syncing { ProgressView() }
-                    }
-                    .font(.footnote.weight(.semibold))
-                }
-                .disabled(syncing)
+            NavigationLink { FavoritesView() } label: {
+                Label("Team suchen", systemImage: "magnifyingglass")
+                    .frame(maxWidth: .infinity).padding(12)
+                    .glassCard(cornerRadius: 14)
             }
+            Button {
+                Task { await loadDirectory() }
+            } label: {
+                HStack {
+                    Label("Vereinsverzeichnis laden", systemImage: "arrow.triangle.2.circlepath")
+                    if syncing { ProgressView() }
+                }
+            }
+            .disabled(syncing)
+            .font(.footnote.weight(.semibold))
             if syncing {
                 Text("Wettbewerb \(progress.done) von \(progress.total) …")
                     .font(.caption).foregroundStyle(palette.textSecondary)
             }
         }
         .buttonStyle(.plain)
-        .padding(20)
-        .glassCard(cornerRadius: 30)
-    }
-
-    private func stepCard(_ symbol: String, _ title: String) -> some View {
-        VStack(spacing: 8) {
-            ZStack {
-                Circle().fill(palette.primary.opacity(0.18)).frame(width: 42, height: 42)
-                Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.primary)
-            }
-            Text(title).font(.caption.weight(.semibold)).multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .glassCard(cornerRadius: 18)
+        .padding(16)
+        .glassCard(cornerRadius: 22)
     }
 
     private func loadDirectory() async {
@@ -179,180 +114,70 @@ struct HomeView: View {
         syncing = false
     }
 
-    // With followed teams -----------------------------------------------------------
+    // Followed teams ------------------------------------------------------------------
 
-    /// Live match first, otherwise the soonest upcoming one, otherwise any known match.
-    private var heroEntry: (team: Team, match: TeamMatch)? {
-        let pairs = favorites.compactMap { team in
-            FavoritesStore.match(for: team).map { (team: team, match: $0) }
-        }
-        if let live = pairs.first(where: { $0.match.status == .live }) { return live }
-        let cutoff = Date.now.addingTimeInterval(-3 * 3600)
-        let upcoming = pairs
-            .filter { $0.match.status == .upcoming && $0.match.date > cutoff }
-            .sorted { $0.match.date < $1.match.date }
-        return upcoming.first ?? pairs.first
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if let hero = heroEntry { heroCard(team: hero.team, match: hero.match) }
-        teamsCarousel
-    }
-
-    private func heroLabel(_ match: TeamMatch) -> String {
-        switch match.status {
-        case .live: return "LIVE JETZT"
-        case .upcoming: return "DEIN NÄCHSTES SPIEL"
-        case .finished: return "LETZTES ERGEBNIS"
-        case .postponed: return "VERSCHOBEN"
-        }
-    }
-
-    private func heroCard(team: Team, match: TeamMatch) -> some View {
-        let opponent = Team(id: "", name: match.opponent, league: "", volleynetTeamID: nil)
-        return NavigationLink { TeamDetailView(team: team) } label: {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text(heroLabel(match)).font(.caption.weight(.bold)).tracking(1.4).foregroundStyle(palette.accent)
-                    Spacer()
-                    if match.status == .live { Circle().fill(Color.green).frame(width: 8, height: 8) }
-                }
-                HStack(alignment: .center) {
-                    VStack(spacing: 8) {
-                        TeamBadge(team: team, size: 60)
-                        Text(team.name).font(.footnote.weight(.bold)).multilineTextAlignment(.center).lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity)
-                    heroCenter(match)
-                    VStack(spacing: 8) {
-                        TeamBadge(team: opponent, size: 60, tint: palette.secondary)
-                        Text(match.opponent).font(.footnote.weight(.bold)).multilineTextAlignment(.center).lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                LinearGradient(colors: [palette.border.opacity(0), palette.border, palette.border.opacity(0)],
-                               startPoint: .leading, endPoint: .trailing)
-                    .frame(height: 1)
-                HStack {
-                    Label("\(match.dateText) · \(match.timeText)", systemImage: "calendar")
-                        .font(.callout.weight(.semibold))
-                    Spacer()
-                    if match.status == .upcoming, match.date > .now {
-                        (Text("in ") + Text(match.date, style: .relative))
-                            .font(.footnote.weight(.semibold)).foregroundStyle(palette.accent)
-                    }
-                }
-                if !match.venue.isEmpty {
-                    Label(match.venue, systemImage: "mappin.and.ellipse")
-                        .font(.footnote).foregroundStyle(palette.textSecondary).lineLimit(1)
-                }
-            }
-            .padding(20)
-            .glassCard(cornerRadius: 30)
-        }
-        .buttonStyle(.plain)
-        .id(tick)
-    }
-
-    @ViewBuilder
-    private func heroCenter(_ match: TeamMatch) -> some View {
-        switch match.status {
-        case .upcoming, .postponed:
-            Text("VS").font(.system(size: 30, weight: .black, design: .rounded)).foregroundStyle(palette.accent)
-        default:
-            VStack(spacing: 2) {
-                Text(match.setsText).font(.system(size: 36, weight: .heavy, design: .rounded)).monospacedDigit()
-                if match.status == .live {
-                    Text("Satz \(match.currentSet)").font(.caption.weight(.bold)).foregroundStyle(palette.accent)
-                }
-            }
-        }
-    }
-
-    private var teamsCarousel: some View {
+    private var teamsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("MEINE TEAMS")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(favorites) { team in
-                        NavigationLink { TeamDetailView(team: team) } label: { teamCard(team) }
-                            .buttonStyle(.plain)
+            Text("MEINE TEAMS")
+                .font(.caption.weight(.bold)).tracking(1.1)
+                .foregroundStyle(palette.textSecondary)
+            ForEach(favorites) { team in
+                NavigationLink { TeamDetailView(team: team) } label: {
+                    HStack(spacing: 12) {
+                        TeamBadge(team: team, size: 40)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(team.name).font(.headline)
+                            Text(FavoritesStore.match(for: team)?.summaryLine
+                                 ?? (FavoritesStore.lastError(for: team) ?? "Spieldaten werden geladen …"))
+                                .font(.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                            .foregroundStyle(palette.textSecondary)
                     }
-                    NavigationLink { ClubDirectoryView(favorites: $favorites) } label: { addCard }
-                        .buttonStyle(.plain)
+                    .padding(14)
+                    .glassCard(cornerRadius: 20)
                 }
+                .buttonStyle(.plain)
             }
-            .scrollClipDisabled()
         }
         .id(tick)
     }
 
-    private func teamCard(_ team: Team) -> some View {
-        let match = FavoritesStore.match(for: team)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                TeamBadge(team: team, size: 44)
-                Spacer()
-                if match?.status == .live { Circle().fill(Color.green).frame(width: 8, height: 8) }
+    // Navigation ------------------------------------------------------------------------
+
+    private var browseSection: some View {
+        VStack(spacing: 10) {
+            homeLink("Vereine", "Suchen, nach Bundesland und Kategorie filtern", "building.2") {
+                ClubDirectoryView(favorites: $favorites)
             }
-            Text(team.name).font(.headline).lineLimit(2)
-            Text(match?.summaryLine ?? (FavoritesStore.lastError(for: team) ?? "Spieldaten werden geladen …"))
-                .font(.caption).foregroundStyle(palette.textSecondary).lineLimit(3)
-        }
-        .padding(14)
-        .frame(width: 200, height: 150, alignment: .topLeading)
-        .glassCard(cornerRadius: 22)
-    }
-
-    private var addCard: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "plus.circle.fill").font(.largeTitle).foregroundStyle(palette.primary)
-            Text("Team hinzufügen").font(.footnote.weight(.semibold))
-        }
-        .frame(width: 130, height: 150)
-        .glassCard(cornerRadius: 22)
-    }
-
-    // Discover ------------------------------------------------------------------------
-
-    private var discover: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("ENTDECKEN")
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                tile("Vereine", "Nach Bundesland und Kategorie", "building.2.fill") {
-                    ClubDirectoryView(favorites: $favorites)
-                }
-                tile("Favoriten", "Teams folgen und sortieren", "heart.fill") {
-                    FavoritesView()
-                }
-                tile("Darstellung", "Design, Hell/Dunkel, Glas", "paintpalette.fill") {
-                    AppearanceSettingsView()
-                }
-                tile("Datenquelle", "Abruf prüfen", "antenna.radiowaves.left.and.right") {
-                    DataSourceView()
-                }
+            homeLink("Favoriten und Team-Suche", "Teams folgen, sortieren, entfernen", "heart.text.square") {
+                FavoritesView()
+            }
+            homeLink("Darstellung", "Design, Hell/Dunkel, Glas, Widgets", "paintpalette") {
+                AppearanceSettingsView()
+            }
+            homeLink("Datenquelle", "Abruf prüfen und Bericht teilen", "stethoscope") {
+                DataSourceView()
             }
         }
     }
 
-    private func tile<Destination: View>(_ title: String, _ subtitle: String, _ symbol: String,
-                                         @ViewBuilder destination: () -> Destination) -> some View {
+    private func homeLink<Destination: View>(_ title: String, _ subtitle: String, _ symbol: String,
+                                             @ViewBuilder destination: () -> Destination) -> some View {
         NavigationLink(destination: destination()) {
-            VStack(alignment: .leading, spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(LinearGradient(colors: [palette.primary, palette.secondary],
-                                             startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 42, height: 42)
-                    Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.onPrimary)
+            HStack(spacing: 12) {
+                Image(systemName: symbol).font(.title3).foregroundStyle(palette.primary).frame(width: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(subtitle).font(.caption).foregroundStyle(palette.textSecondary)
                 }
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .glassCard(cornerRadius: 22)
+            .glassCard(cornerRadius: 18)
         }
         .buttonStyle(.plain)
     }
