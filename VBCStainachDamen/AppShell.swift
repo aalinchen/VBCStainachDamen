@@ -3,21 +3,38 @@ import SwiftUI
 // MARK: - Tab bar
 
 /// Root of the app: Start, Spiele, Teams, Mehr. On iOS 26 the tab bar is drawn as Liquid Glass by the system.
+/// The intro animation plays once per cold start on top of it.
 struct AppShell: View {
     @Environment(\.palette) private var palette
+    @State private var selection: AppTab = .home
+    @State private var showSplash = true
 
     var body: some View {
-        TabView {
-            HomeView()
-                .tabItem { Label("Start", systemImage: "house.fill") }
-            GamesView()
-                .tabItem { Label("Spiele", systemImage: "sportscourt.fill") }
-            TeamsHubView()
-                .tabItem { Label("Teams", systemImage: "person.3.fill") }
-            MoreView()
-                .tabItem { Label("Mehr", systemImage: "ellipsis.circle.fill") }
+        ZStack {
+            TabView(selection: $selection) {
+                HomeView()
+                    .tabItem { Label("Start", systemImage: "house.fill") }
+                    .tag(AppTab.home)
+                GamesView()
+                    .tabItem { Label("Spiele", systemImage: "sportscourt.fill") }
+                    .tag(AppTab.games)
+                TeamsHubView()
+                    .tabItem { Label("Teams", systemImage: "person.3.fill") }
+                    .tag(AppTab.teams)
+                MoreView()
+                    .tabItem { Label("Mehr", systemImage: "ellipsis.circle.fill") }
+                    .tag(AppTab.more)
+            }
+            .tint(palette.primary)
+            .environment(\.switchTab, { selection = $0 })
+            .environment(\.introFinished, !showSplash)
+
+            if showSplash {
+                LaunchSplashView { showSplash = false }
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
         }
-        .tint(palette.primary)
     }
 }
 
@@ -70,7 +87,7 @@ struct GamesView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                ThemedBackground()
+                AuroraBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         ScreenTitle(title: "Spiele", subtitle: "Alle deine Teams")
@@ -147,110 +164,6 @@ struct GamesView: View {
         }
         .padding(18)
         .glassCard(cornerRadius: 24)
-    }
-}
-
-// MARK: - Teams tab
-
-struct TeamsHubView: View {
-    @Environment(\.palette) private var palette
-    @State private var favorites: [Team] = FavoritesStore.loadTeams()
-    @State private var tick = 0
-
-    private var subtitle: String {
-        favorites.count == 1 ? "Du folgst 1 Team" : "Du folgst \(favorites.count) Teams"
-    }
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                ThemedBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ScreenTitle(title: "Teams", subtitle: subtitle)
-                        if favorites.isEmpty {
-                            Text("Du folgst noch keinem Team. Such deinen Verein und tippe bei einem Team auf das Herz.")
-                                .font(.subheadline)
-                                .foregroundStyle(palette.textSecondary)
-                        } else {
-                            ForEach(favorites) { team in
-                                NavigationLink {
-                                    TeamDetailView(team: team)
-                                } label: {
-                                    teamBanner(team)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        actions
-                    }
-                    .padding()
-                }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .onAppear {
-                favorites = FavoritesStore.loadTeams()
-                tick += 1
-            }
-        }
-        .tint(palette.primary)
-    }
-
-    private func teamBanner(_ team: Team) -> some View {
-        let color = team.teamColor
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        let _ = tick
-        return HStack(spacing: 14) {
-            ScoreBadge(name: team.name, size: 54)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(team.name).font(.headline).lineLimit(1)
-                Text(FavoritesStore.match(for: team)?.summaryLine ?? "Spieldaten werden geladen …")
-                    .font(.caption)
-                    .opacity(0.85)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.bold)).opacity(0.7)
-        }
-        .padding(16)
-        .foregroundStyle(.white)
-        .background(
-            ZStack {
-                LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                LinearGradient(colors: [.black.opacity(0.0), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom)
-            }
-        )
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(.white.opacity(0.25), lineWidth: 1))
-        .shadow(color: color.opacity(0.25), radius: 14, y: 8)
-    }
-
-    private var actions: some View {
-        VStack(spacing: 10) {
-            NavigationLink {
-                ClubDirectoryHost()
-            } label: {
-                actionRow("Team hinzufügen", "plus.circle.fill")
-            }
-            NavigationLink {
-                FavoritesView()
-            } label: {
-                actionRow("Suchen und sortieren", "arrow.up.arrow.down.circle.fill")
-            }
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 6)
-    }
-
-    private func actionRow(_ title: String, _ symbol: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(palette.primary)
-            Text(title).font(.subheadline.weight(.semibold))
-            Spacer()
-            Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(palette.textSecondary)
-        }
-        .padding(14)
-        .glassCard(cornerRadius: 18)
     }
 }
 

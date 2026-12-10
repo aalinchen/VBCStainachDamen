@@ -156,3 +156,10 @@ Please send the HTTP status and response preview (remove any personal informatio
 - Mehr: clubs, favourites, appearance and data source (formerly the "Entdecken" tiles).
 - Lock Screen widget shows the real reason when empty (same fix as step 18).
 - Data layer, widgets and Live Activity are unchanged.
+
+## Overview, search and intro (step 20)
+- Start is now an overview: live or next match, key numbers, "Als nächstes" strip, my teams, latest results, shortcuts.
+- Teams tab: my teams plus search over teams and clubs (scopes Alle, Teams, Vereine, Spieler), filters for category and
+  state, follow with the heart, directory sync. The "Spieler" scope only explains that no player data source is connected.
+- Intro animation on cold start (`LaunchSplashView`), staggered entrance of the start page, drifting aurora background.
+- New files: `VisualKit.swift`, `LaunchSplashView.swift`, `TeamsSearchView.swift`.

@@ -18,34 +18,46 @@ extension TeamMatch {
     }
 }
 
-/// Start screen. It does not assume any club: the user picks clubs and teams first.
+/// Start page: an overview of everything. Live or next match, key numbers, the coming week, my teams, latest
+/// results and shortcuts. It does not assume any club: the user picks clubs and teams first.
 struct HomeView: View {
     @Environment(\.palette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.switchTab) private var switchTab
     @State private var favorites: [Team] = FavoritesStore.loadTeams()
     @State private var syncing = false
     @State private var progress = (done: 0, total: 0)
     @State private var tick = 0
-    @State private var drift = false
     @State private var pulse = false
 
     var body: some View {
         NavigationStack {
             ZStack {
-                ThemedBackground()
-                backdrop
+                AuroraBackground()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        header
-                        if favorites.isEmpty { onboarding } else { content }
+                    VStack(alignment: .leading, spacing: 26) {
+                        header.reveal(0)
+                        if favorites.isEmpty {
+                            onboarding.reveal(0.1)
+                        } else {
+                            dashboard
+                        }
+                        footer.reveal(0.7)
                     }
-                    .padding()
+                    .padding(.horizontal)
+                    .padding(.top)
+                    .padding(.bottom, 24)
+                }
+                .refreshable {
+                    await MatchService.refreshFavorites(force: true)
+                    tick += 1
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
                 favorites = FavoritesStore.loadTeams()
-                startAnimations()
+                tick += 1
+                startPulse()
             }
             .task {
                 await MatchService.refreshFavorites()
@@ -55,23 +67,67 @@ struct HomeView: View {
         .tint(palette.primary)
     }
 
-    // Atmosphere -------------------------------------------------------------------
+    // Data ---------------------------------------------------------------------------
 
-    /// Two soft colour blobs in the theme colours drift behind the glass cards, so the glass has something to refract.
-    private var backdrop: some View {
-        ZStack {
-            Circle().fill(palette.primary.opacity(0.28)).frame(width: 300, height: 300).blur(radius: 70)
-                .offset(x: drift ? -110 : 90, y: drift ? -260 : -170)
-            Circle().fill(palette.secondary.opacity(0.30)).frame(width: 260, height: 260).blur(radius: 70)
-                .offset(x: drift ? 120 : -80, y: drift ? 120 : 220)
-        }
-        .allowsHitTesting(false)
-        .ignoresSafeArea()
+    private var items: [GameItem] {
+        let _ = tick
+        return GameItem.all(for: favorites)
     }
 
-    private func startAnimations() {
-        guard !reduceMotion else { return }
-        withAnimation(.easeInOut(duration: 10).repeatForever(autoreverses: true)) { drift = true }
+    /// Live match first, otherwise the soonest upcoming one, otherwise any known match.
+    private var heroEntry: (team: Team, match: TeamMatch)? {
+        let _ = tick
+        let pairs = favorites.compactMap { team in
+            FavoritesStore.match(for: team).map { (team: team, match: $0) }
+        }
+        if let live = pairs.first(where: { $0.match.status == .live }) { return live }
+        let cutoff = Date.now.addingTimeInterval(-3 * 3600)
+        let upcoming = pairs
+            .filter { $0.match.status == .upcoming && $0.match.date > cutoff }
+            .sorted { $0.match.date < $1.match.date }
+        return upcoming.first ?? pairs.first
+    }
+
+    private var futureItems: [GameItem] {
+        items
+            .filter { $0.match.status == .upcoming && $0.match.date > .now }
+            .sorted { $0.match.date < $1.match.date }
+    }
+
+    /// The next matches without the one shown in the hero card.
+    private var upNext: [GameItem] {
+        let hero = heroEntry
+        let others = futureItems.filter { item in
+            !(item.team.id == hero?.team.id && item.match.date == hero?.match.date)
+        }
+        return Array(others.prefix(6))
+    }
+
+    private var weekCount: Int {
+        let limit = Date.now.addingTimeInterval(7 * 24 * 3600)
+        return futureItems.filter { $0.match.date <= limit }.count
+    }
+
+    private var recentResults: [GameItem] {
+        let finished = items.filter { $0.match.status == .finished }
+        return Array(finished.sorted { $0.match.date > $1.match.date }.prefix(3))
+    }
+
+    private var record: (wins: Int, losses: Int) {
+        let finished = items.filter { $0.match.status == .finished }
+        let wins = finished.filter { $0.match.setsFor > $0.match.setsAgainst }.count
+        return (wins, finished.count - wins)
+    }
+
+    private var lastUpdated: Date? {
+        let _ = tick
+        return favorites.compactMap { FavoritesStore.lastUpdated(for: $0) }.max()
+    }
+
+    // Header -------------------------------------------------------------------------
+
+    private func startPulse() {
+        guard !reduceMotion, !pulse else { return }
         withAnimation(.easeOut(duration: 2).repeatForever(autoreverses: false)) { pulse = true }
     }
 
@@ -105,14 +161,155 @@ struct HomeView: View {
             }
             .frame(width: 70, height: 70)
         }
-        .padding(.top, 6)
     }
 
-    private func sectionTitle(_ text: String) -> some View {
-        Text(text).font(.caption.weight(.bold)).tracking(1.2).foregroundStyle(palette.textSecondary)
+    // Dashboard ----------------------------------------------------------------------
+
+    @ViewBuilder
+    private var dashboard: some View {
+        if let hero = heroEntry {
+            heroCard(team: hero.team, match: hero.match).reveal(0.1)
+        }
+        statsRow.reveal(0.2)
+        if !upNext.isEmpty { upNextStrip.reveal(0.3) }
+        teamsStrip.reveal(0.4)
+        if !recentResults.isEmpty { resultsSection.reveal(0.5) }
+        discover.reveal(0.6)
     }
 
-    // First start ------------------------------------------------------------------
+    private func heroCard(team: Team, match: TeamMatch) -> some View {
+        NavigationLink {
+            TeamDetailView(team: team)
+        } label: {
+            ScoreboardCard(team: team, match: match)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var statsRow: some View {
+        let result = record
+        return HStack(spacing: 12) {
+            StatTile(value: "\(favorites.count)", label: favorites.count == 1 ? "Team" : "Teams",
+                     symbol: "person.3.fill", tint: palette.primary)
+            StatTile(value: "\(weekCount)", label: "Spiele in 7 Tagen",
+                     symbol: "calendar", tint: palette.accent)
+            StatTile(value: "\(result.wins):\(result.losses)", label: "Letzte Spiele (S:N)",
+                     symbol: "trophy.fill", tint: Color.orange)
+        }
+    }
+
+    private var upNextStrip: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "ALS NÄCHSTES")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(upNext) { item in
+                        NavigationLink {
+                            TeamDetailView(team: item.team)
+                        } label: {
+                            TicketCard(item: item)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private var teamsStrip: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "MEINE TEAMS")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(favorites) { team in
+                        NavigationLink {
+                            TeamDetailView(team: team)
+                        } label: {
+                            TeamTile(team: team)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button {
+                        switchTab(.teams)
+                    } label: {
+                        VStack(spacing: 8) {
+                            Image(systemName: "plus.circle.fill").font(.largeTitle).foregroundStyle(palette.primary)
+                            Text("Team hinzufügen").font(.footnote.weight(.semibold))
+                        }
+                        .frame(width: 130, height: 150)
+                        .glassCard(cornerRadius: 26)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private var resultsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "LETZTE ERGEBNISSE")
+            ForEach(recentResults) { item in
+                NavigationLink {
+                    TeamDetailView(team: item.team)
+                } label: {
+                    MatchRow(item: item, showSets: true)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var discover: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "ENTDECKEN")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                Button { switchTab(.teams) } label: {
+                    tile("Teams und Vereine", "Suchen und folgen", "magnifyingglass")
+                }
+                Button { switchTab(.games) } label: {
+                    tile("Alle Spiele", "Kommend und Ergebnisse", "sportscourt.fill")
+                }
+                NavigationLink { AppearanceSettingsView() } label: {
+                    tile("Darstellung", "Design, Hell/Dunkel, Glas", "paintpalette.fill")
+                }
+                NavigationLink { DataSourceView() } label: {
+                    tile("Datenquelle", "Abruf prüfen", "antenna.radiowaves.left.and.right")
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func tile(_ title: String, _ subtitle: String, _ symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(LinearGradient(colors: [palette.primary, palette.secondary],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 42, height: 42)
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).foregroundStyle(palette.onPrimary)
+            }
+            Text(title).font(.headline)
+            Text(subtitle).font(.caption).foregroundStyle(palette.textSecondary).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .glassCard(cornerRadius: 22)
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if let lastUpdated {
+            Text("Daten von volleynet.at · aktualisiert \(lastUpdated.formatted(.dateTime.day().month(.defaultDigits).hour().minute()))")
+                .font(.caption2)
+                .foregroundStyle(palette.textSecondary)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    // First start --------------------------------------------------------------------
 
     private var onboarding: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -126,29 +323,25 @@ struct HomeView: View {
                 stepCard("heart", "Team folgen")
                 stepCard("rectangle.on.rectangle", "Widget wählen")
             }
-            NavigationLink { ClubDirectoryView(favorites: $favorites) } label: {
-                Label("Verein finden", systemImage: "building.2.fill")
+            Button {
+                switchTab(.teams)
+            } label: {
+                Label("Verein oder Team suchen", systemImage: "magnifyingglass")
                     .font(.headline)
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(palette.primary, in: Capsule())
                     .foregroundStyle(palette.onPrimary)
             }
-            HStack {
-                NavigationLink { FavoritesView() } label: {
-                    Label("Team suchen", systemImage: "magnifyingglass").font(.footnote.weight(.semibold))
+            Button {
+                Task { await loadDirectory() }
+            } label: {
+                HStack(spacing: 6) {
+                    Label("Verzeichnis laden", systemImage: "arrow.triangle.2.circlepath")
+                    if syncing { ProgressView() }
                 }
-                Spacer()
-                Button {
-                    Task { await loadDirectory() }
-                } label: {
-                    HStack(spacing: 6) {
-                        Label("Verzeichnis laden", systemImage: "arrow.triangle.2.circlepath")
-                        if syncing { ProgressView() }
-                    }
-                    .font(.footnote.weight(.semibold))
-                }
-                .disabled(syncing)
+                .font(.footnote.weight(.semibold))
             }
+            .disabled(syncing)
             if syncing {
                 Text("Wettbewerb \(progress.done) von \(progress.total) …")
                     .font(.caption).foregroundStyle(palette.textSecondary)
@@ -176,108 +369,5 @@ struct HomeView: View {
         syncing = true
         _ = await ClubDirectoryService.sync { done, total in progress = (done, total) }
         syncing = false
-    }
-
-    // With followed teams -----------------------------------------------------------
-
-    /// Live match first, otherwise the soonest upcoming one, otherwise any known match.
-    private var heroEntry: (team: Team, match: TeamMatch)? {
-        let pairs = favorites.compactMap { team in
-            FavoritesStore.match(for: team).map { (team: team, match: $0) }
-        }
-        if let live = pairs.first(where: { $0.match.status == .live }) { return live }
-        let cutoff = Date.now.addingTimeInterval(-3 * 3600)
-        let upcoming = pairs
-            .filter { $0.match.status == .upcoming && $0.match.date > cutoff }
-            .sorted { $0.match.date < $1.match.date }
-        return upcoming.first ?? pairs.first
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if let hero = heroEntry { heroCard(team: hero.team, match: hero.match) }
-        if !upNext.isEmpty { upNextSection }
-        teamsCarousel
-    }
-
-    private func heroCard(team: Team, match: TeamMatch) -> some View {
-        NavigationLink {
-            TeamDetailView(team: team)
-        } label: {
-            ScoreboardCard(team: team, match: match)
-        }
-        .buttonStyle(.plain)
-        .id(tick)
-    }
-
-    /// The next few matches of all followed teams, without the one shown in the hero card.
-    private var upNext: [GameItem] {
-        let hero = heroEntry
-        let all = GameItem.all(for: favorites)
-        let future = all.filter { $0.match.status == .upcoming && $0.match.date > .now }
-        let others = future.filter { item in
-            !(item.team.id == hero?.team.id && item.match.date == hero?.match.date)
-        }
-        return Array(others.sorted { $0.match.date < $1.match.date }.prefix(3))
-    }
-
-    @ViewBuilder
-    private var upNextSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("ALS NÄCHSTES")
-            ForEach(upNext) { item in
-                NavigationLink {
-                    TeamDetailView(team: item.team)
-                } label: {
-                    MatchRow(item: item)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .id(tick)
-    }
-
-    private var teamsCarousel: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("MEINE TEAMS")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(favorites) { team in
-                        NavigationLink { TeamDetailView(team: team) } label: { teamCard(team) }
-                            .buttonStyle(.plain)
-                    }
-                    NavigationLink { ClubDirectoryView(favorites: $favorites) } label: { addCard }
-                        .buttonStyle(.plain)
-                }
-            }
-            .scrollClipDisabled()
-        }
-        .id(tick)
-    }
-
-    private func teamCard(_ team: Team) -> some View {
-        let match = FavoritesStore.match(for: team)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                TeamBadge(team: team, size: 44, tint: team.teamColor)
-                Spacer()
-                if match?.status == .live { Circle().fill(Color.green).frame(width: 8, height: 8) }
-            }
-            Text(team.name).font(.headline).lineLimit(2)
-            Text(match?.summaryLine ?? (FavoritesStore.lastError(for: team) ?? "Spieldaten werden geladen …"))
-                .font(.caption).foregroundStyle(palette.textSecondary).lineLimit(3)
-        }
-        .padding(14)
-        .frame(width: 200, height: 150, alignment: .topLeading)
-        .glassCard(cornerRadius: 22)
-    }
-
-    private var addCard: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "plus.circle.fill").font(.largeTitle).foregroundStyle(palette.primary)
-            Text("Team hinzufügen").font(.footnote.weight(.semibold))
-        }
-        .frame(width: 130, height: 150)
-        .glassCard(cornerRadius: 22)
     }
 }
