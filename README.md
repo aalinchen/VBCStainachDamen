@@ -141,3 +141,7 @@ Please send the HTTP status and response preview (remove any personal informatio
 
 ## Step 16
 - Dictionary merges for the club directory and team index no longer trap on duplicate ids (stale stored data cannot crash the app).
+
+## Step 17
+- New start screen: greeting and pulsing logo, drifting theme-coloured backdrop behind the glass, onboarding with three steps,
+  "next match" hero card (live first, then soonest), horizontal team cards, discover tiles. Same destinations as before.
