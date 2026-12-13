@@ -2,8 +2,10 @@ import SwiftUI
 
 // MARK: - Tab switching
 
+/// The five tabs: Start, Entdecken (teams, clubs, areas), Wettbewerbe, Favoriten (with the matches of followed teams)
+/// and Profil (settings, sources).
 enum AppTab: Hashable {
-    case home, games, teams, more
+    case home, discover, competitions, favorites, profile
 }
 
 private struct SwitchTabKey: EnvironmentKey {

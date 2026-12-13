@@ -1,0 +1,23 @@
+# Namen aus Apple-Frameworks, die in den neuen Dateien vorkommen und von Hand geprüft wurden
+# (SwiftUI, Foundation). Werden von check_references.py in Liste B nicht mehr gemeldet.
+accessibilityElement
+applicationSupportDirectory
+atomic
+blue
+cancel
+combine
+containerURL
+createDirectory
+distantPast
+fileExists
+fixedSize
+gregorian
+infoDictionary
+main
+onDisappear
+path
+removeItem
+topBarTrailing
+urls
+userDomainMask
+write

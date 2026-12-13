@@ -36,6 +36,10 @@ struct TeamDetailView: View {
                     }
                 }
 
+                section("WEITERE DATEN") {
+                    DataAreaList(capabilities: [.rosters, .teamStatistics, .liveScores])
+                }
+
                 footer
 
                 if team.id == Team.vbcStainach.id {
@@ -123,14 +127,12 @@ struct TeamDetailView: View {
 
     // Pieces -------------------------------------------------------------------------
 
-    @ViewBuilder
     private var footer: some View {
-        if let fetched = feed?.fetchedAt {
-            Text("Aktualisiert \(fetched.formatted(.dateTime.day().month(.defaultDigits).hour().minute()))"
-                 + (feed?.lastError == nil ? "" : " · letzter Abruf fehlgeschlagen"))
-                .font(.caption)
-                .foregroundStyle(palette.textSecondary)
-        }
+        ProvenanceFooter(
+            source: DataProviders.provider(for: team).displayName,
+            updated: feed?.fetchedAt,
+            note: feed?.lastError == nil ? nil : "Letzter Abruf fehlgeschlagen."
+        )
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

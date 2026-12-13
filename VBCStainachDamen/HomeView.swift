@@ -24,6 +24,7 @@ struct HomeView: View {
     @Environment(\.palette) private var palette
     @Environment(\.switchTab) private var switchTab
     @State private var favorites: [Team] = FavoritesStore.loadTeams()
+    @State private var competitions: [Competition] = FavoritesService.competitions()
     @State private var syncing = false
     @State private var progress = (done: 0, total: 0)
     @State private var tick = 0
@@ -54,6 +55,7 @@ struct HomeView: View {
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
                 favorites = FavoritesStore.loadTeams()
+                competitions = FavoritesService.competitions()
                 tick += 1
             }
             .task {
@@ -162,6 +164,7 @@ struct HomeView: View {
         statsRow.reveal(0.2)
         if !upNext.isEmpty { upNextStrip.reveal(0.3) }
         teamsStrip.reveal(0.4)
+        if !competitions.isEmpty { competitionsStrip.reveal(0.45) }
         if !recentResults.isEmpty { resultsSection.reveal(0.5) }
         discover.reveal(0.6)
     }
@@ -220,7 +223,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                     Button {
-                        switchTab(.teams)
+                        switchTab(.discover)
                     } label: {
                         VStack(spacing: 8) {
                             Image(systemName: "plus.circle.fill").font(.largeTitle).foregroundStyle(palette.primary)
@@ -230,6 +233,41 @@ struct HomeView: View {
                         .glassCard(cornerRadius: 26)
                     }
                     .buttonStyle(.plain)
+                }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
+    private var competitionsStrip: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "MEINE WETTBEWERBE")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(competitions) { competition in
+                        NavigationLink {
+                            CompetitionDetailView(competition: competition)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ZStack {
+                                    Circle().fill(palette.primary.opacity(0.18)).frame(width: 38, height: 38)
+                                    Image(systemName: competition.category.symbol)
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundStyle(palette.primary)
+                                }
+                                Spacer(minLength: 0)
+                                Text(competition.title).font(.subheadline.weight(.bold)).lineLimit(2)
+                                Text(competition.federation.shortName ?? competition.federation.name)
+                                    .font(.caption)
+                                    .foregroundStyle(palette.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            .padding(14)
+                            .frame(width: 170, height: 130, alignment: .topLeading)
+                            .glassCard(cornerRadius: 24)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .scrollClipDisabled()
@@ -254,17 +292,29 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: "ENTDECKEN")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                Button { switchTab(.teams) } label: {
+                Button { switchTab(.discover) } label: {
                     tile("Teams und Vereine", "Suchen und folgen", "magnifyingglass")
                 }
-                Button { switchTab(.games) } label: {
+                Button { switchTab(.competitions) } label: {
+                    tile("Wettbewerbe", "Ligen, Cups, Spielpläne", "trophy.fill")
+                }
+                Button {
+                    UserDefaults.standard.set(FavoritesHubView.Segment.games.rawValue, forKey: FavoritesHubView.segmentKey)
+                    switchTab(.favorites)
+                } label: {
                     tile("Alle Spiele", "Kommend und Ergebnisse", "sportscourt.fill")
+                }
+                Button {
+                    UserDefaults.standard.set(FavoritesHubView.Segment.overview.rawValue, forKey: FavoritesHubView.segmentKey)
+                    switchTab(.favorites)
+                } label: {
+                    tile("Favoriten", "Teams, Vereine, Wettbewerbe", "heart.fill")
                 }
                 NavigationLink { AppearanceSettingsView() } label: {
                     tile("Darstellung", "Design, Hell/Dunkel, Glas", "paintpalette.fill")
                 }
-                NavigationLink { DataSourceView() } label: {
-                    tile("Datenquelle", "Abruf prüfen", "antenna.radiowaves.left.and.right")
+                NavigationLink { SourcesView() } label: {
+                    tile("Datenquellen", "Quellen und Rechte", "checkmark.shield.fill")
                 }
             }
             .buttonStyle(.plain)
@@ -315,7 +365,7 @@ struct HomeView: View {
                 stepCard("sportscourt", "Spiele im Blick")
             }
             Button {
-                switchTab(.teams)
+                switchTab(.discover)
             } label: {
                 Label("Lieblingsteam finden", systemImage: "magnifyingglass")
                     .font(.headline)

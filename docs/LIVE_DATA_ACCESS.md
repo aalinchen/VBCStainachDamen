@@ -1,5 +1,7 @@
 # Live data access: findings and required approvals (6 Dec 2026)
 
+> Übersicht aller Quellen, ihrer Nutzungsbedingungen und des Umfangs: [DATENQUELLEN.md](DATENQUELLEN.md).
+
 ## The HTTP 401
 `GET https://api.volleynet.cc/web/matches/36763/live-ticker` with only `Accept: application/json` returns
 `401 {"message":"Unauthenticated."}`. The server is reachable, the route exists, and it wants authentication.

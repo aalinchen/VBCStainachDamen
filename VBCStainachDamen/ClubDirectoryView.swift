@@ -102,6 +102,7 @@ struct ClubDetailView: View {
     let club: Club
     @Binding var favorites: [Team]
     @State var category: TeamGender
+    @State private var followingClub = false
     @Environment(\.palette) private var palette
 
     private var teams: [Team] { ClubDirectoryService.teams(of: club, gender: category) }
@@ -142,6 +143,17 @@ struct ClubDetailView: View {
         .navigationTitle(club.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    followingClub = FavoritesService.toggle(.club, id: club.id)
+                } label: {
+                    Image(systemName: followingClub ? "heart.fill" : "heart")
+                }
+                .accessibilityLabel(followingClub ? "Verein nicht mehr folgen" : "Verein folgen")
+            }
+        }
+        .onAppear { followingClub = FavoritesService.isFollowing(.club, id: club.id) }
     }
 
     private func isFavorite(_ team: Team) -> Bool { favorites.contains { $0.id == team.id } }

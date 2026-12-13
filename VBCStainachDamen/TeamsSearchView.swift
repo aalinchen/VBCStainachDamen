@@ -13,7 +13,8 @@ enum FollowActions {
     }
 }
 
-/// Teams tab: my teams, search over teams and clubs, filters for category and state, directory sync.
+/// Entdecken tab: my teams, search over teams and clubs, filters for category and state, the data areas
+/// (players, tables, statistics, ...) and the directory sync.
 struct TeamsHubView: View {
     enum Scope: String, CaseIterable, Identifiable {
         case all = "Alle"
@@ -51,6 +52,13 @@ struct TeamsHubView: View {
         return ClubDirectoryService.clubs(query: trimmed, state: state, gender: category)
     }
 
+    private var competitionResults: [Competition] {
+        CompetitionService.filtered(query: trimmed, federationID: nil, category: nil, gender: category).filter { competition in
+            guard let state else { return true }
+            return competition.state == state
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -59,21 +67,23 @@ struct TeamsHubView: View {
                     LazyVStack(alignment: .leading, spacing: 20) {
                         if !isSearching, !favorites.isEmpty { myTeams }
                         filters
+                        if !isSearching { DiscoverAreasSection() }
                         if directoryIsEmpty { directoryCard }
                         if scope == .players {
                             playersCard
                         } else {
                             if scope == .all || scope == .teams { teamsSection }
                             if scope == .all || scope == .clubs { clubsSection }
+                            if scope == .all, isSearching, !competitionResults.isEmpty { competitionsSection }
                         }
                     }
                     .padding()
                 }
             }
-            .navigationTitle("Teams")
+            .navigationTitle("Entdecken")
             .navigationBarTitleDisplayMode(.large)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: "Team, Verein oder Spieler suchen")
+                        prompt: "Team, Verein, Wettbewerb oder Spieler suchen")
             .searchScopes($scope) {
                 ForEach(Scope.allCases) { option in
                     Text(option.rawValue).tag(option)
@@ -231,6 +241,28 @@ struct TeamsHubView: View {
         .glassCard(cornerRadius: 18)
     }
 
+    // Competitions -------------------------------------------------------------------
+
+    private var competitionsSection: some View {
+        let list = competitionResults
+        return VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "WETTBEWERBE (\(list.count))")
+            ForEach(list.prefix(8)) { competition in
+                NavigationLink {
+                    CompetitionDetailView(competition: competition)
+                } label: {
+                    CompetitionRowLabel(competition: competition)
+                }
+                .buttonStyle(.plain)
+            }
+            if list.count > 8 {
+                Text("Weitere Treffer im Tab „Wettbewerbe“.")
+                    .font(.footnote)
+                    .foregroundStyle(palette.textSecondary)
+            }
+        }
+    }
+
     // Clubs --------------------------------------------------------------------------
 
     private var clubsSection: some View {
@@ -292,18 +324,7 @@ struct TeamsHubView: View {
     // Players ------------------------------------------------------------------------
 
     private var playersCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: "person.crop.circle.badge.questionmark")
-                .font(.system(size: 34))
-                .foregroundStyle(palette.primary)
-            Text("Spielersuche").font(.headline)
-            Text("Für Spielerinnen und Spieler ist noch keine Datenquelle angebunden. Sobald eine geprüfte Quelle Kader liefert, erscheinen sie hier und auf den Team-Seiten.")
-                .font(.subheadline)
-                .foregroundStyle(palette.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .glassCard(cornerRadius: 24)
+        UnavailableCard(capability: .rosters, title: "Spielersuche", symbol: "person.crop.circle.badge.questionmark")
     }
 
     // Directory ----------------------------------------------------------------------

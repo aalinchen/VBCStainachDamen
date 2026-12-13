@@ -179,3 +179,20 @@ Please send the HTTP status and response preview (remove any personal informatio
   (`ThemePalette.heroStart` / `heroEnd`, derived from the theme's primary and background colour, white text always reads).
   The per-team colours derived from the team name were removed. Ticket and team cards are glass surfaces.
 - All three key-number tiles have the same height now.
+
+## Competitions, favourites and honest data (step 23)
+- New tab bar: Start, Entdecken, Wettbewerbe, Favoriten, Profil. The matches of the followed teams (the old "Spiele" tab) are
+  the second view of Favoriten (`GamesView(embedded:)`); "Mehr" became Profil. Nothing was removed.
+- Wettbewerbe: all 51 competitions of the season grouped by association, search and filters (men/women, association, kind),
+  a page per competition with its teams (competition page) and a fixture list put together from the teams' schedules
+  (only on tap, cached 30 minutes). Tables and statistics are shown as "Noch nicht integriert".
+- Entdecken: the search now finds competitions as well as teams and clubs (top 8, the rest is in the Wettbewerbe tab).
+- Favoriten: teams, clubs and competitions in one place. Players and tournaments are "Noch nicht integriert".
+- Datenquellen & Rechte (Profil): sources, their terms (volleynet.at: not clarified, permission outstanding), what each delivers.
+  Every area carries one of four labels: Vollständig verfügbar, Teilweise verfügbar, Nur Verzeichnisdaten verfügbar, Noch nicht integriert.
+- New code is app-only and lives in `Domain/` (pure models, tested through `Package.swift`), `Services/` and `Features/`.
+  The widget extension, the shared data files, the Live Activity and the six themes are unchanged.
+- Tools without Xcode: `tools/check_project.py` (project file, syntax, references and argument labels), `tools/register_files.py`.
+  Unit tests of the domain layer run with `swift test` on a Mac (Codemagic workflow `domain-tests`).
+- **Not compiled, not run.** This step was written without a Swift compiler or simulator. Build it with the Codemagic workflow
+  `ios-simulator-check` and send the first error if there is one. See `docs/ARCHITEKTUR.md` and `docs/DATENQUELLEN.md`.
