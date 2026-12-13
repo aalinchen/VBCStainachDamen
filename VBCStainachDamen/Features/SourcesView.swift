@@ -14,13 +14,13 @@ struct SourcesView: View {
                 NavigationLink {
                     DataSourceView()
                 } label: {
-                    HStack {
-                        Label("Abruf prüfen", systemImage: "stethoscope").font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.footnote.weight(.bold))
-                    }
-                    .padding(14)
-                    .glassCard(cornerRadius: 18)
+                    toolRow("Abruf prüfen", symbol: "stethoscope")
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    PageStructureView()
+                } label: {
+                    toolRow("Seitenaufbau prüfen", symbol: "doc.text.magnifyingglass")
                 }
                 .buttonStyle(.plain)
             }
@@ -30,6 +30,16 @@ struct SourcesView: View {
         .navigationTitle("Datenquellen & Rechte")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+    }
+
+    private func toolRow(_ title: String, symbol: String) -> some View {
+        HStack {
+            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+            Spacer()
+            Image(systemName: "chevron.right").font(.footnote.weight(.bold))
+        }
+        .padding(14)
+        .glassCard(cornerRadius: 18)
     }
 
     // Rules -------------------------------------------------------------------------

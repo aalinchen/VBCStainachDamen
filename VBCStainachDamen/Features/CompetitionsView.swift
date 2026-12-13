@@ -218,6 +218,8 @@ struct CompetitionDetailView: View {
     @State private var snapshot: CompetitionSnapshot
     @State private var following: Bool
     @State private var teamIndex: [String: Team] = [:]
+    @State private var knownEntries: [CompetitionEntry] = []
+    @State private var followedMatches: [Match] = []
     @State private var loadingTeams = false
     @State private var loadingFixtures = false
     @State private var progress = (done: 0, total: 0)
@@ -263,6 +265,15 @@ struct CompetitionDetailView: View {
 
     // Banner ------------------------------------------------------------------------
 
+    /// "ÖVV · Nachwuchs · Damen": the short name of the association keeps the line on one row.
+    private var bannerSubtitle: String {
+        var parts: [String] = [competition.federation.shortName ?? competition.federation.name, competition.category.title]
+        if competition.gender != .all {
+            parts.append(competition.gender.title)
+        }
+        return parts.joined(separator: " · ")
+    }
+
     private var banner: some View {
         HStack(spacing: 14) {
             ZStack {
@@ -277,7 +288,7 @@ struct CompetitionDetailView: View {
                     .font(.system(size: 24, weight: .heavy, design: .rounded))
                     .lineLimit(3)
                     .minimumScaleFactor(0.8)
-                Text(competition.federation.displayName + " · " + competition.category.title)
+                Text(bannerSubtitle)
                     .font(.subheadline.weight(.semibold))
                     .opacity(0.85)
                     .lineLimit(2)
@@ -315,20 +326,40 @@ struct CompetitionDetailView: View {
                     Text("Teams werden geladen …").font(.footnote).foregroundStyle(palette.textSecondary)
                 }
             } else if snapshot.entries.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(snapshot.lastError ?? "Auf der Seite dieses Wettbewerbs wurden keine Teams gefunden.")
-                        .font(.footnote)
-                        .foregroundStyle(palette.textSecondary)
-                    Button {
-                        Task { await loadTeams(force: true) }
-                    } label: {
-                        Label("Erneut laden", systemImage: "arrow.clockwise").font(.subheadline.weight(.semibold))
-                    }
-                }
+                emptyTeams
             } else {
                 ForEach(snapshot.entries) { entry in
                     teamRow(entry)
                 }
+            }
+        }
+    }
+
+    /// No teams from the competition page. Says why as far as the app knows, lists the teams it knows from other pages
+    /// and offers the structure report.
+    private var emptyTeams: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(snapshot.lastError ?? "Die App findet auf der Wettbewerbsseite keine Team-Links. Entweder hat die Seite keine Teamliste (bei Cup- und Turnierseiten möglich) oder ihr Aufbau ist der App noch nicht bekannt. Es werden keine Teams geraten.")
+                .font(.footnote)
+                .foregroundStyle(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !knownEntries.isEmpty {
+                Text("Bekannte Teams (aus deinen Favoriten und früheren Abrufen)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                ForEach(knownEntries) { entry in
+                    teamRow(entry)
+                }
+            }
+            Button {
+                Task { await loadTeams(force: true) }
+            } label: {
+                Label("Erneut laden", systemImage: "arrow.clockwise").font(.subheadline.weight(.semibold))
+            }
+            NavigationLink {
+                PageStructureView(path: "/levels/" + competition.id)
+            } label: {
+                Label("Seitenaufbau prüfen", systemImage: "stethoscope").font(.subheadline.weight(.semibold))
             }
         }
     }
@@ -368,6 +399,8 @@ struct CompetitionDetailView: View {
         var index: [String: Team] = [:]
         for team in TeamIndexStore.all() { index[team.id] = team }
         teamIndex = index
+        knownEntries = snapshot.entries.isEmpty ? CompetitionService.knownTeams(in: competition) : []
+        followedMatches = CompetitionService.followedMatches(in: competition)
         loadingTeams = false
     }
 
@@ -395,6 +428,15 @@ struct CompetitionDetailView: View {
                         Text("Weitere Spiele anzeigen (\(upcomingFixtures.count - visibleFixtures))")
                             .font(.subheadline.weight(.semibold))
                     }
+                }
+            }
+
+            if snapshot.fixtures.isEmpty, !followedMatches.isEmpty {
+                Text("Spiele deiner Favoriten in diesem Wettbewerb")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.textSecondary)
+                ForEach(followedMatches.prefix(10)) { match in
+                    FixtureRow(match: match)
                 }
             }
 

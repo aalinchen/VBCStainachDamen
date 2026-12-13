@@ -21,3 +21,16 @@ topBarTrailing
 urls
 userDomainMask
 write
+URL
+backwards
+dropLast
+enumerateMatches
+fragmentsAllowed
+general
+host
+jsonObject
+keyboardType
+keys
+lowerBound
+numberOfMatches
+reloadIgnoringLocalCacheData

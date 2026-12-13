@@ -196,3 +196,15 @@ Please send the HTTP status and response preview (remove any personal informatio
   Unit tests of the domain layer run with `swift test` on a Mac (Codemagic workflow `domain-tests`).
 - **Not compiled, not run.** This step was written without a Swift compiler or simulator. Build it with the Codemagic workflow
   `ios-simulator-check` and send the first error if there is one. See `docs/ARCHITEKTUR.md` and `docs/DATENQUELLEN.md`.
+
+## Step 24: competition pages without a team list
+Step 23 ran in the simulator. Two competition pages (U20 weiblich, Österreichischer Cup Herren) showed "keine Teams gefunden":
+the request worked, but the parser found no `/teams/` links on those pages. Because the real page cannot be reached from the
+development environment, nothing is guessed. Instead:
+- The empty state now says what is known (no team links found; the page may have no team list, or its structure is not known yet).
+- "Bekannte Teams" lists teams the app knows from other pages (favourites, league tables) whose league names the competition,
+  and "Spiele deiner Favoriten in diesem Wettbewerb" shows upcoming matches of followed teams from their stored schedules. No network.
+- "Seitenaufbau prüfen" (competition page, and Profil > Datenquellen & Rechte) reads one page of an allowed kind and produces a
+  report (structure, links incl. query parameters, tags, script data keys and shape, never values) that can be copied or shared.
+  `Domain/PageProbe.swift` holds the pure parts (tested in `PageProbeTests`), `Services/PageDiagnostics.swift` the request.
+- The banner line of a competition shows the short association name ("ÖVV · Nachwuchs · Damen") so that it fits.

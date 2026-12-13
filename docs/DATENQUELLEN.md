@@ -33,6 +33,14 @@ Nutzungsbedingungen gelesen. **Es gibt keine schriftliche Erlaubnis für den aut
 
 Der Anfragetext steht in [LIVE_DATA_ACCESS.md](LIVE_DATA_ACCESS.md) (an office@volleynet.at; Live-Stände an vsscore@volleystation.com).
 
+### Seitenaufbau prüfen (Diagnose)
+
+Profil, Datenquellen & Rechte, „Seitenaufbau prüfen“ (und auf Wettbewerbsseiten ohne Teamliste) liest **eine** Seite, auf Tipp,
+mit denselben Kopfzeilen wie jeder andere Abruf der App, und beschreibt ihren Aufbau: Links, sichtbare Texte, Tags und was
+die Seite in Skripten mitbringt (nur Schlüsselnamen und Formen, keine Werte). Erlaubt sind nur die Seitenarten, die die App
+ohnehin liest (`/levels/…`, `/teams/…`, `/teams/…/upcoming`, `/matches/…`). Damit lässt sich der Auswertungs-Code an der echten
+Seite korrigieren, ohne Schnittstellen zu raten oder zu umgehen.
+
 ## Was die App heute zeigt
 
 | Bereich | Stand | Quelle |

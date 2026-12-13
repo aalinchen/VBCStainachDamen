@@ -123,6 +123,49 @@ enum CompetitionService {
         return snapshot
     }
 
+    // What the app already knows ------------------------------------------------------
+
+    /// Teams the app knows for this competition from other pages (followed teams, league tables on team pages): those
+    /// whose league text names the competition. Read from the local index, no network, nothing is guessed. Shown when
+    /// the competition page itself delivers no team list.
+    static func knownTeams(in competition: Competition) -> [CompetitionEntry] {
+        var entries: [CompetitionEntry] = []
+        var seen = Set<String>()
+        let candidates = TeamIndexStore.all() + FavoritesStore.loadTeams()
+        for team in candidates {
+            if seen.contains(team.id) { continue }
+            let fits = CompetitionMatching.rowFits(rowText: team.league, competitionName: competition.name,
+                                                   competitionTitle: competition.title)
+            if !fits { continue }
+            seen.insert(team.id)
+            entries.append(CompetitionEntry(teamID: team.id, teamName: team.name))
+        }
+        return entries.sorted { $0.teamName.localizedCaseInsensitiveCompare($1.teamName) == .orderedAscending }
+    }
+
+    /// Upcoming matches of the teams the user follows that belong to this competition, read from the stored schedules of
+    /// those teams (no network). The competition text of the schedule row decides, as in `loadFixtures`.
+    static func followedMatches(in competition: Competition) -> [Match] {
+        let now = Date()
+        let cutoff = now.addingTimeInterval(-3 * 3600)
+        var merged: [String: Match] = [:]
+        for team in FavoritesStore.loadTeams() {
+            guard let feed = MatchCache.feed(for: team.id) else { continue }
+            for item in feed.upcoming {
+                if item.date <= cutoff { continue }
+                let fits = CompetitionMatching.rowFits(rowText: item.competition, competitionName: competition.name,
+                                                       competitionTitle: competition.title)
+                if !fits { continue }
+                var match = item.asNeutralMatch(team: team, lastUpdated: feed.fetchedAt, now: now)
+                match.competitionID = competition.id
+                if merged[match.id] == nil {
+                    merged[match.id] = match
+                }
+            }
+        }
+        return merged.values.sorted { $0.date < $1.date }
+    }
+
     // Fixtures ------------------------------------------------------------------------
 
     /// Puts the fixture list of a competition together from the schedules of its teams. Every match appears in the

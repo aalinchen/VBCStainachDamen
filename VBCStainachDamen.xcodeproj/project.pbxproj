@@ -256,6 +256,9 @@ isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 			00000000000000000000009A,
 			00000000000000000000009C,
 			00000000000000000000009E,
+			0000000000000000000000A0,
+			0000000000000000000000A2,
+			0000000000000000000000A4,
 		); runOnlyForDeploymentPostprocessing = 0;
 		};
 		000000000000000000000014 = {
@@ -511,6 +514,7 @@ isa = PBXGroup; children = (
 			000000000000000000000081,
 			000000000000000000000083,
 			000000000000000000000085,
+			00000000000000000000009F,
 		); path = Domain; sourceTree = "<group>";
 		};
 		000000000000000000000075 = {
@@ -575,6 +579,7 @@ isa = PBXGroup; children = (
 			00000000000000000000008E,
 			000000000000000000000090,
 			00000000000000000000009D,
+			0000000000000000000000A1,
 		); path = Services; sourceTree = "<group>";
 		};
 		000000000000000000000088 = {
@@ -614,6 +619,7 @@ isa = PBXGroup; children = (
 			000000000000000000000097,
 			000000000000000000000099,
 			00000000000000000000009B,
+			0000000000000000000000A3,
 		); path = Features; sourceTree = "<group>";
 		};
 		000000000000000000000093 = {
@@ -651,6 +657,24 @@ isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Providers.s
 		};
 		00000000000000000000009E = {
 isa = PBXBuildFile; fileRef = 00000000000000000000009D;
+		};
+		00000000000000000000009F = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageProbe.swift; sourceTree = "<group>";
+		};
+		0000000000000000000000A0 = {
+isa = PBXBuildFile; fileRef = 00000000000000000000009F;
+		};
+		0000000000000000000000A1 = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageDiagnostics.swift; sourceTree = "<group>";
+		};
+		0000000000000000000000A2 = {
+isa = PBXBuildFile; fileRef = 0000000000000000000000A1;
+		};
+		0000000000000000000000A3 = {
+isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageStructureView.swift; sourceTree = "<group>";
+		};
+		0000000000000000000000A4 = {
+isa = PBXBuildFile; fileRef = 0000000000000000000000A3;
 		};
 	};
 	rootObject = 00000000000000000000001E;
